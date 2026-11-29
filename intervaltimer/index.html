@@ -1,0 +1,1573 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Interval Timer</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f03e5e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Intervals">
+</head>
+<body style="margin:0">
+<!-- Interval Timer 2026-11-29. Self-contained: no external files. -->
+<style>
+/* Layout: one full-screen phone app. Brand gradient hero over a sheet of
+   colour-coded setting rows; editors and the running timer take over the
+   whole screen in the colour of the phase. Everything is scoped to #itimer
+   so it can sit inside a Squarespace page without fighting the site's CSS. */
+#itimer {
+  --work: #1fbf83;
+  --rest: #ef3f5c;
+  --ex: #7d8799;
+  --rounds: #5868ee;
+  --reset: #f2b630;
+  --reset-ink: #3a2a04;
+  --warmup: #4a5468;
+  --brand-a: #ff7b47;
+  --brand-b: #f03e5e;
+  --brand-c: #df1c6a;
+  --bg: #ffffff;
+  --surface: #f4f5f8;
+  --ink: #1b2030;
+  --muted: #6a7285;
+  --line: #e4e6ec;
+  --scrim: rgba(12, 14, 20, 0.45);
+  --sheet: #ffffff;
+  --font: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --radius: 18px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) #itimer {
+    --bg: #0e1015; --surface: #181b23; --ink: #eef0f5; --muted: #9aa1b3;
+    --line: #272b36; --sheet: #1b1e27; --scrim: rgba(0, 0, 0, 0.6); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] #itimer {
+  --bg: #0e1015; --surface: #181b23; --ink: #eef0f5; --muted: #9aa1b3;
+  --line: #272b36; --sheet: #1b1e27; --scrim: rgba(0, 0, 0, 0.6); color-scheme: dark;
+}
+
+html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 100%; overscroll-behavior: none; }
+
+#itimer, #itimer * { box-sizing: border-box; }
+#itimer {
+  position: fixed; inset: 0; z-index: 2147483000;
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.35;
+  -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  text-align: left; letter-spacing: normal;
+  overflow: hidden;
+}
+#itimer button {
+  font: inherit; color: inherit; background: none; border: 0; margin: 0; padding: 0;
+  cursor: pointer; text-align: inherit; text-transform: none; letter-spacing: inherit;
+  -webkit-appearance: none; appearance: none; border-radius: 0; box-shadow: none; min-height: 0; width: auto; line-height: inherit;
+}
+#itimer input { font: inherit; color: inherit; margin: 0; }
+#itimer h1, #itimer h2, #itimer h3, #itimer p { margin: 0; font: inherit; color: inherit; letter-spacing: inherit; text-transform: none; }
+#itimer svg { display: block; flex: none; }
+#itimer :focus-visible { outline: 3px solid rgba(255, 255, 255, 0.9); outline-offset: 2px; box-shadow: 0 0 0 5px rgba(0, 0, 0, 0.35); border-radius: 10px; }
+#itimer .num { font-variant-numeric: tabular-nums; }
+#itimer [hidden] { display: none !important; }
+
+/* ---------- Screens ---------- */
+#itimer .it-screen { position: absolute; inset: 0; display: flex; flex-direction: column; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+#itimer .it-bar {
+  display: grid; grid-template-columns: 48px 1fr 48px; align-items: center;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) max(10px, env(safe-area-inset-right, 0px)) 8px max(10px, env(safe-area-inset-left, 0px));
+  color: #fff;
+}
+#itimer .it-bar h1 { text-align: center; font-size: 20px; font-weight: 700; }
+#itimer .it-iconbtn { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; }
+#itimer .it-iconbtn:active { background: rgba(255, 255, 255, 0.18); }
+#itimer .it-pagehead { background: linear-gradient(120deg, var(--brand-a), var(--brand-b) 55%, var(--brand-c)); flex: none; }
+#itimer .it-pagebody { padding: 18px max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 28px) max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 560px; margin: 0 auto; }
+
+/* ---------- Timer home ---------- */
+#itimer .it-hero {
+  position: relative; flex: none;
+  background: linear-gradient(150deg, var(--brand-a) 0%, var(--brand-b) 55%, var(--brand-c) 100%);
+  color: #fff; padding-bottom: 104px;
+}
+#itimer .it-total { text-align: center; padding: 10px 16px 0; }
+#itimer .it-total-label { font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.85; }
+#itimer .it-total-time { font-size: clamp(72px, 24vw, 112px); font-weight: 700; line-height: 1; letter-spacing: -0.02em; margin-top: 4px; }
+#itimer .it-total-sub { font-size: 15px; opacity: 0.9; margin-top: 8px; }
+#itimer .it-sheet {
+  position: relative; background: var(--bg); margin-top: -34px; border-radius: 30px 30px 0 0;
+  padding: 58px max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 24px) max(16px, env(safe-area-inset-left, 0px));
+  display: flex; flex-direction: column; gap: 10px; flex: 1;
+}
+#itimer .it-sheet-inner { width: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+#itimer .it-play {
+  position: absolute; left: 50%; top: -56px; transform: translateX(-50%);
+  width: 104px; height: 104px; border-radius: 50%;
+  background: #fff; color: var(--brand-b);
+  display: grid; place-items: center;
+  box-shadow: 0 0 0 9px var(--bg), 0 10px 28px rgba(223, 28, 106, 0.35);
+  transition: transform 0.15s ease;
+}
+#itimer .it-play:active { transform: translateX(-50%) scale(0.94); }
+#itimer .it-row {
+  display: flex; align-items: center; gap: 14px; width: 100%;
+  min-height: 66px; padding: 12px 20px; border-radius: var(--radius);
+  background: color-mix(in srgb, var(--c) 13%, var(--bg)); color: var(--ink);
+  transition: transform 0.12s ease;
+}
+#itimer .it-row:active { transform: scale(0.985); }
+#itimer .it-row-icon { color: var(--c); }
+#itimer .it-row-label { flex: 1; font-size: 19px; font-weight: 600; }
+#itimer .it-row-value { font-size: 26px; font-weight: 700; color: var(--c-ink, var(--c)); }
+#itimer .it-row--load { --c: var(--ex); min-height: 54px; background: var(--surface); color: var(--muted); }
+#itimer .it-row--load .it-row-label { font-size: 17px; font-weight: 600; }
+#itimer .c-work { --c: var(--work); }
+#itimer .c-rest { --c: var(--rest); }
+#itimer .c-ex { --c: var(--ex); }
+#itimer .c-rounds { --c: var(--rounds); }
+#itimer .c-reset { --c: var(--reset); --c-ink: #c98a00; }
+#itimer .it-note { font-size: 13px; color: var(--muted); text-align: center; padding: 6px 8px 0; }
+
+/* ---------- Full-colour screens (editor + running) ---------- */
+#itimer .it-full {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  background: var(--c); color: var(--on, #fff);
+  transition: background-color 0.45s ease;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) max(14px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 18px) max(14px, env(safe-area-inset-left, 0px));
+}
+#itimer .it-full.c-reset { --on: var(--reset-ink); }
+#itimer .it-full.c-warmup { --c: var(--warmup); }
+#itimer .it-full.c-done { --c: var(--rounds); }
+#itimer .it-full-top { display: flex; align-items: center; justify-content: space-between; min-height: 48px; gap: 8px; }
+#itimer .it-chip {
+  min-height: 40px; padding: 8px 16px; border-radius: 999px; font-weight: 700; font-size: 16px;
+  background: color-mix(in srgb, var(--on, #fff) 20%, transparent); color: var(--on, #fff);
+}
+#itimer .it-chip:active { background: color-mix(in srgb, var(--on, #fff) 32%, transparent); }
+#itimer .it-ed-title { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 22px; font-weight: 700; margin-top: 4px; }
+#itimer .it-ed-value { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 6px; }
+#itimer .it-ed-big { font-size: clamp(64px, 20vw, 96px); font-weight: 700; line-height: 1.05; letter-spacing: -0.02em; display: flex; align-items: center; gap: 12px; }
+#itimer .it-ed-big svg { opacity: 0.85; }
+#itimer .it-pill {
+  align-self: center; display: inline-flex; align-items: center; gap: 8px; margin-top: 8px;
+  padding: 9px 20px; border-radius: 999px; background: #fff; color: var(--ink); font-weight: 600; font-size: 16px;
+}
+
+/* Vertical ruler */
+#itimer .it-ruler { position: relative; flex: 1; min-height: 240px; margin: 14px 0 4px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: ns-resize; }
+#itimer .it-ruler-ticks { position: absolute; left: 50%; top: 0; bottom: 0; width: 64px; transform: translateX(-50%); }
+#itimer .it-tick { position: absolute; left: 12px; right: 12px; height: 2px; border-radius: 2px; background: currentColor; opacity: 0.45; transform: translateY(-1px); }
+#itimer .it-tick.major { left: 0; right: 0; opacity: 0.8; }
+#itimer .it-ruler-label { position: absolute; left: 4%; transform: translateY(-50%); font-size: 20px; font-weight: 600; opacity: 0.75; width: 64px; text-align: center; }
+#itimer .it-ruler-label.on { opacity: 1; font-weight: 800; }
+#itimer .it-ruler-line { position: absolute; left: 18%; right: 18%; height: 3px; transform: translateY(-50%); background: linear-gradient(90deg, transparent, currentColor 30%, currentColor 70%, transparent); opacity: 0.9; pointer-events: none; }
+#itimer .it-thumb {
+  position: absolute; left: 50%; width: 76px; height: 50px; transform: translate(-50%, -50%);
+  border-radius: 25px; background: #fff; color: #9aa1b3; display: grid; place-items: center;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); pointer-events: none;
+}
+#itimer .it-ruler-fade { position: absolute; left: 0; right: 0; height: 28px; pointer-events: none; background: linear-gradient(var(--c), transparent); top: -2px; }
+#itimer .it-ruler-fade.bottom { top: auto; bottom: -2px; background: linear-gradient(transparent, var(--c)); }
+
+/* Running */
+#itimer .it-run-fill { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(0, 0, 0, 0.13); pointer-events: none; }
+#itimer .it-run-top, #itimer .it-run-mid, #itimer .it-run-bottom { position: relative; }
+#itimer .it-run-meta { font-size: 16px; font-weight: 700; text-align: right; line-height: 1.2; }
+#itimer .it-run-meta small { display: block; font-size: 13px; font-weight: 600; opacity: 0.8; }
+#itimer .it-run-mid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; }
+#itimer .it-run-phase { font-size: 22px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; }
+#itimer .it-run-name { font-size: 26px; font-weight: 700; max-width: 100%; overflow-wrap: anywhere; }
+#itimer .it-run-clock { font-size: clamp(96px, 34vw, 190px); font-weight: 700; line-height: 1; letter-spacing: -0.03em; }
+#itimer .it-run-round { font-size: 18px; font-weight: 600; opacity: 0.9; }
+#itimer .it-run-next { font-size: 17px; font-weight: 600; opacity: 0.85; text-align: center; margin-bottom: 18px; }
+#itimer .it-run-controls { display: flex; align-items: center; justify-content: center; gap: 28px; }
+#itimer .it-ctl { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--on, #fff) 20%, transparent); color: var(--on, #fff); }
+#itimer .it-ctl.main { width: 92px; height: 92px; background: #fff; color: var(--c); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); }
+#itimer .it-full.c-reset .it-ctl.main { color: var(--reset-ink); }
+#itimer .it-ctl:active { transform: scale(0.94); }
+#itimer .it-paused-tag { font-size: 14px; font-weight: 800; letter-spacing: 0.2em; padding: 4px 12px; border-radius: 999px; background: color-mix(in srgb, var(--on, #fff) 22%, transparent); }
+#itimer .it-done-actions { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 360px; margin: 26px auto 0; }
+#itimer .it-btn { min-height: 52px; border-radius: 16px; font-weight: 700; font-size: 17px; text-align: center; padding: 12px 18px; }
+#itimer .it-btn.light { background: #fff; color: var(--ink); }
+#itimer .it-btn.ghost { background: rgba(255, 255, 255, 0.2); color: #fff; }
+#itimer .it-btn.brand { background: var(--brand-b); color: #fff; }
+#itimer .it-btn.plain { background: var(--surface); color: var(--ink); }
+#itimer .it-btn.danger { background: color-mix(in srgb, var(--rest) 14%, var(--bg)); color: var(--rest); }
+
+/* ---------- Lists: history, settings, stats ---------- */
+#itimer .it-card { background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: 0 4px 16px rgba(20, 24, 40, 0.06); width: 100%; }
+#itimer .it-card-head { display: flex; align-items: center; gap: 12px; padding: 16px 18px 14px; }
+#itimer .it-card-date { flex: 1; min-width: 0; }
+#itimer .it-card-date b { display: block; font-size: 18px; }
+#itimer .it-card-date span { display: block; font-size: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#itimer .it-card-dur { font-size: 26px; font-weight: 700; color: var(--brand-b); }
+#itimer .it-card-dur small { font-size: 14px; color: var(--muted); font-weight: 500; margin: 0 4px 0 2px; }
+#itimer .it-card-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 12px 18px 16px; background: var(--surface); border-top: 1px solid var(--line); }
+#itimer .it-card-grid div { font-size: 12px; color: var(--muted); min-width: 0; }
+#itimer .it-card-grid b { display: block; font-size: 19px; color: var(--ink); }
+#itimer .it-tag { display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; vertical-align: 2px; }
+#itimer .it-empty { text-align: center; color: var(--muted); padding: 48px 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+#itimer .it-empty b { color: var(--ink); font-size: 18px; }
+
+#itimer .it-section { font-size: 19px; font-weight: 700; margin-top: 10px; }
+#itimer .it-seg { display: flex; border: 1.5px solid var(--line); border-radius: 14px; overflow: hidden; }
+#itimer .it-seg button { flex: 1; min-height: 44px; text-align: center; color: var(--muted); font-size: 16px; border-left: 1.5px solid var(--line); }
+#itimer .it-seg button:first-child { border-left: 0; }
+#itimer .it-seg button[aria-pressed="true"] { background: var(--brand-b); color: #fff; font-weight: 600; }
+#itimer .it-setting { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+#itimer .it-setting:last-child { border-bottom: 0; }
+#itimer .it-setting-text { flex: 1; min-width: 0; }
+#itimer .it-setting-text b { display: block; font-size: 17px; font-weight: 600; }
+#itimer .it-setting-text span { display: block; font-size: 14px; color: var(--muted); }
+#itimer .it-switch { position: relative; width: 56px; height: 34px; border-radius: 17px; background: var(--line); transition: background 0.2s; flex: none; }
+#itimer .it-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 28px; height: 28px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2); transition: transform 0.2s; }
+#itimer .it-switch[aria-checked="true"] { background: var(--brand-b); }
+#itimer .it-switch[aria-checked="true"]::after { transform: translateX(22px); }
+#itimer .it-range-row { display: flex; align-items: center; gap: 14px; }
+#itimer input[type="range"] { flex: 1; accent-color: var(--brand-b); height: 34px; }
+#itimer .it-group { background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 4px 16px; }
+#itimer .it-link { color: var(--brand-b); font-weight: 600; font-size: 15px; }
+
+#itimer .it-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 18px; }
+#itimer .it-stat { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; min-width: 0; }
+#itimer .it-stat-icon { width: 68px; height: 68px; border-radius: 50%; display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 14%, var(--bg)); }
+#itimer .it-stat-num { font-size: clamp(26px, 8vw, 38px); font-weight: 800; color: var(--c); line-height: 1; }
+#itimer .it-stat-label { font-size: 14px; color: var(--muted); }
+
+/* ---------- Drawer, sheets, dialogs ---------- */
+#itimer .it-scrim { position: absolute; inset: 0; background: var(--scrim); animation: it-fade 0.2s ease; }
+#itimer .it-drawer {
+  position: absolute; top: 0; bottom: 0; left: 0; width: min(82%, 340px); background: var(--bg);
+  display: flex; flex-direction: column; animation: it-slide 0.22s ease; box-shadow: 8px 0 30px rgba(0, 0, 0, 0.2);
+}
+#itimer .it-drawer-head {
+  background: linear-gradient(150deg, var(--brand-a), var(--brand-b) 60%, var(--brand-c)); color: #fff;
+  padding: calc(env(safe-area-inset-top, 0px) + 28px) 20px 24px max(20px, env(safe-area-inset-left, 0px));
+  display: flex; align-items: center; gap: 14px; font-size: 26px; font-weight: 800; line-height: 1.1;
+}
+#itimer .it-drawer nav { display: flex; flex-direction: column; padding: 16px 0; }
+#itimer .it-nav { display: flex; align-items: center; gap: 18px; min-height: 60px; padding: 0 24px 0 max(24px, env(safe-area-inset-left, 0px)); font-size: 19px; font-weight: 600; color: var(--ink); }
+#itimer .it-nav svg { color: var(--muted); }
+#itimer .it-nav[aria-current="page"] { color: var(--brand-b); background: linear-gradient(90deg, color-mix(in srgb, var(--brand-b) 12%, var(--bg)), var(--bg)); }
+#itimer .it-nav[aria-current="page"] svg { color: var(--brand-b); }
+#itimer .it-drawer-foot { margin-top: auto; padding: 16px 24px calc(env(safe-area-inset-bottom, 0px) + 20px); font-size: 13px; color: var(--muted); }
+
+#itimer .it-sheetwrap { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; }
+#itimer .it-actions {
+  position: relative; width: 100%; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px;
+  padding: 0 max(10px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 10px) max(10px, env(safe-area-inset-left, 0px));
+  animation: it-rise 0.22s ease;
+}
+#itimer .it-actions-group { background: var(--sheet); border-radius: 16px; overflow: hidden; }
+#itimer .it-actions-title { padding: 14px 16px; text-align: center; font-size: 14px; color: var(--muted); border-bottom: 1px solid var(--line); }
+#itimer .it-action { display: block; width: 100%; min-height: 56px; text-align: center; font-size: 19px; color: var(--brand-b); border-bottom: 1px solid var(--line); }
+#itimer .it-action:last-child { border-bottom: 0; }
+#itimer .it-action.cancel { font-weight: 700; }
+#itimer .it-action.danger { color: var(--rest); }
+#itimer .it-dialog {
+  position: relative; width: 100%; max-width: 520px; margin: 0 auto; background: var(--sheet); color: var(--ink);
+  border-radius: 22px 22px 0 0; padding: 20px max(18px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 18px) max(18px, env(safe-area-inset-left, 0px));
+  display: flex; flex-direction: column; gap: 14px; max-height: 88%; animation: it-rise 0.22s ease;
+}
+#itimer .it-dialog h2 { font-size: 20px; font-weight: 700; }
+#itimer .it-dialog-body { overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+#itimer .it-field { display: flex; align-items: center; gap: 10px; }
+#itimer .it-field label { width: 34px; color: var(--muted); font-weight: 700; text-align: right; flex: none; }
+#itimer .it-input {
+  width: 100%; min-height: 50px; border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 14px;
+  background: var(--surface); color: var(--ink); font-size: 18px; -webkit-appearance: none; appearance: none;
+}
+#itimer .it-input:focus { outline: none; border-color: var(--brand-b); }
+#itimer .it-timefields { display: flex; align-items: center; gap: 8px; font-size: 34px; font-weight: 700; justify-content: center; }
+#itimer .it-timefields .it-input { width: 110px; font-size: 34px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+#itimer .it-timefields span.lbl { display: block; font-size: 12px; font-weight: 600; color: var(--muted); text-align: center; }
+#itimer .it-dialog-actions { display: flex; gap: 10px; }
+#itimer .it-dialog-actions .it-btn { flex: 1; }
+#itimer .it-toast {
+  position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); transform: translateX(-50%);
+  background: rgba(20, 22, 30, 0.92); color: #fff; padding: 12px 18px; border-radius: 14px; font-size: 15px; font-weight: 600;
+  max-width: calc(100% - 32px); text-align: center; animation: it-fade 0.2s ease; pointer-events: none;
+}
+
+@keyframes it-fade { from { opacity: 0; } }
+@keyframes it-slide { from { transform: translateX(-100%); } }
+@keyframes it-rise { from { transform: translateY(40px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  #itimer *, #itimer *::after { animation: none !important; transition: none !important; }
+}
+</style>
+<div id="itimer"></div>
+<script>
+/* Workout plan: pure functions, no DOM or browser APIs.
+   Reusable as-is in an iOS (Capacitor) build or in tests. */
+(function (IT) {
+  'use strict';
+
+  var DEFAULT_WORKOUT = {
+    work: 30,        // seconds
+    rest: 30,        // seconds
+    exercises: 1,    // exercises per round
+    rounds: 8,
+    roundReset: 10,  // extra break between rounds, seconds
+    names: []        // optional exercise names, index 0 = exercise 1
+  };
+
+  function clampInt(v, min, max) {
+    v = Math.round(Number(v));
+    if (!isFinite(v)) v = min;
+    return Math.max(min, Math.min(max, v));
+  }
+
+  function normalize(w) {
+    w = w || {};
+    return {
+      work: clampInt(w.work != null ? w.work : DEFAULT_WORKOUT.work, 1, 5999),
+      rest: clampInt(w.rest != null ? w.rest : DEFAULT_WORKOUT.rest, 0, 5999),
+      exercises: clampInt(w.exercises || DEFAULT_WORKOUT.exercises, 1, 99),
+      rounds: clampInt(w.rounds || DEFAULT_WORKOUT.rounds, 1, 99),
+      roundReset: clampInt(w.roundReset != null ? w.roundReset : DEFAULT_WORKOUT.roundReset, 0, 5999),
+      names: Array.isArray(w.names) ? w.names.slice(0, 99).map(function (n) { return String(n || '').slice(0, 60); }) : []
+    };
+  }
+
+  /* GUESS (confirm with Neilo): each round runs every exercise as Work then Rest.
+     Round Reset is an extra break added after the last exercise of a round.
+     Nothing runs after the final Work of the workout. */
+  function build(workout, warmup) {
+    var w = normalize(workout);
+    var steps = [];
+    if (warmup > 0) steps.push({ kind: 'warmup', duration: warmup, round: 1, exercise: 1 });
+    for (var r = 1; r <= w.rounds; r++) {
+      for (var e = 1; e <= w.exercises; e++) {
+        steps.push({ kind: 'work', duration: w.work, round: r, exercise: e });
+        var lastEx = e === w.exercises;
+        if (lastEx && r === w.rounds) break;
+        if (w.rest > 0) steps.push({ kind: 'rest', duration: w.rest, round: r, exercise: e });
+        if (lastEx && w.roundReset > 0) steps.push({ kind: 'roundReset', duration: w.roundReset, round: r, exercise: e });
+      }
+    }
+    return steps;
+  }
+
+  function totalSeconds(workout) {
+    return build(workout, 0).reduce(function (s, x) { return s + x.duration; }, 0);
+  }
+
+  function exerciseName(workout, n) {
+    var names = (workout && workout.names) || [];
+    return String(names[n - 1] || '').trim();
+  }
+
+  IT.Plan = {
+    DEFAULT_WORKOUT: DEFAULT_WORKOUT,
+    normalize: normalize,
+    build: build,
+    totalSeconds: totalSeconds,
+    exerciseName: exerciseName
+  };
+})(window.IT = window.IT || {});
+
+/* Timer engine: pure state machine driven by timestamps (ms).
+   It never reads the clock itself; callers pass `now`, so it does not drift,
+   catches up after the phone sleeps, and is easy to test or port. */
+(function (IT) {
+  'use strict';
+
+  function Engine(steps) {
+    this.steps = steps;
+    this.index = 0;
+    this.offset = 0;        // ms already elapsed in current step before stepStart
+    this.stepStart = 0;
+    this.running = false;
+    this.started = false;
+    this.done = false;
+    this.activeMs = 0;      // real time spent running (pauses excluded)
+    this.activeSince = 0;
+  }
+
+  Engine.prototype.start = function (now) {
+    if (this.started) return;
+    this.started = true;
+    this.running = true;
+    this.stepStart = now;
+    this.activeSince = now;
+    if (!this.steps.length) this.done = true;
+  };
+
+  Engine.prototype.pause = function (now) {
+    if (!this.running || this.done) return;
+    this.offset += now - this.stepStart;
+    this.activeMs += now - this.activeSince;
+    this.running = false;
+  };
+
+  Engine.prototype.resume = function (now) {
+    if (this.running || this.done) return;
+    this.stepStart = now;
+    this.activeSince = now;
+    this.running = true;
+  };
+
+  Engine.prototype.stepElapsed = function (now) {
+    return this.offset + (this.running ? now - this.stepStart : 0);
+  };
+
+  Engine.prototype.activeSeconds = function (now) {
+    return Math.round((this.activeMs + (this.running ? now - this.activeSince : 0)) / 1000);
+  };
+
+  Engine.prototype._finish = function (now) {
+    if (this.running) this.activeMs += now - this.activeSince;
+    this.running = false;
+    this.done = true;
+    this.index = this.steps.length - 1;
+    this.offset = this.steps.length ? this.steps[this.index].duration * 1000 : 0;
+  };
+
+  /* Advance time. Returns the list of events since the last tick:
+     {type:'step', index} for each step entered, {type:'done'} at the end. */
+  Engine.prototype.tick = function (now) {
+    var events = [];
+    if (!this.running || this.done) return events;
+    var elapsed = this.stepElapsed(now);
+    while (!this.done && elapsed >= this.steps[this.index].duration * 1000) {
+      elapsed -= this.steps[this.index].duration * 1000;
+      if (this.index + 1 >= this.steps.length) {
+        this._finish(now);
+        events.push({ type: 'done' });
+      } else {
+        this.index++;
+        this.offset = elapsed;
+        this.stepStart = now;
+        events.push({ type: 'step', index: this.index });
+      }
+    }
+    return events;
+  };
+
+  Engine.prototype.skip = function (now) {
+    if (this.done) return [];
+    if (this.index + 1 >= this.steps.length) { this._finish(now); return [{ type: 'done' }]; }
+    this.index++;
+    this.offset = 0;
+    this.stepStart = now;
+    return [{ type: 'step', index: this.index }];
+  };
+
+  /* Back: restart the current step, or go to the previous one if we just started it. */
+  Engine.prototype.back = function (now) {
+    if (this.done) return [];
+    if (this.stepElapsed(now) < 2000 && this.index > 0) this.index--;
+    this.offset = 0;
+    this.stepStart = now;
+    return [{ type: 'step', index: this.index }];
+  };
+
+  Engine.prototype.current = function () { return this.steps[this.index]; };
+  Engine.prototype.next = function () { return this.steps[this.index + 1] || null; };
+
+  Engine.prototype.remainingMs = function (now) {
+    if (this.done || !this.steps.length) return 0;
+    return Math.max(0, this.steps[this.index].duration * 1000 - this.stepElapsed(now));
+  };
+
+  Engine.prototype.totalRemainingMs = function (now) {
+    var ms = this.remainingMs(now);
+    for (var i = this.index + 1; i < this.steps.length; i++) ms += this.steps[i].duration * 1000;
+    return ms;
+  };
+
+  Engine.prototype.progress = function (now) {
+    var s = this.current();
+    if (!s || this.done) return 1;
+    return Math.min(1, this.stepElapsed(now) / (s.duration * 1000));
+  };
+
+  IT.Engine = Engine;
+})(window.IT = window.IT || {});
+
+/* History statistics and formatting: pure functions. */
+(function (IT) {
+  'use strict';
+  var DAY = 86400000;
+
+  function dayKey(ts) {
+    var d = new Date(ts);
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+
+  function streak(history, now) {
+    var days = {};
+    history.forEach(function (h) { days[dayKey(h.at)] = true; });
+    var t = now;
+    if (!days[dayKey(t)]) t -= DAY;           // a streak survives until the end of today
+    var n = 0;
+    while (days[dayKey(t)]) { n++; t -= DAY; }
+    return n;
+  }
+
+  function summary(history, range, now) {
+    var since = range === 'week' ? now - 7 * DAY : range === 'month' ? now - 30 * DAY : 0;
+    var list = history.filter(function (h) { return h.at >= since; });
+    return {
+      streak: streak(history, now),
+      count: list.length,
+      seconds: list.reduce(function (s, h) { return s + (h.seconds || 0); }, 0)
+    };
+  }
+
+  function clock(sec) {
+    sec = Math.max(0, Math.round(sec));
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    var mm = (h ? String(m).padStart(2, '0') : String(m).padStart(2, '0'));
+    return (h ? h + ':' : '') + mm + ':' + String(s).padStart(2, '0');
+  }
+
+  IT.Stats = { summary: summary, streak: streak, clock: clock, dayKey: dayKey };
+})(window.IT = window.IT || {});
+
+/* Platform adapters. Every browser API the app touches lives here, behind a
+   small interface, so an iOS build can swap one adapter at a time
+   (e.g. Capacitor Preferences, KeepAwake, Haptics, native audio session). */
+(function (IT) {
+  'use strict';
+
+  /* ---------- Storage (on-device only) ---------- */
+  var PREFIX = 'itimer.v1.';   // prefixed because the page shares localStorage with the rest of the site
+  IT.Store = {
+    get: function (key, fallback) {
+      try {
+        var raw = window.localStorage.getItem(PREFIX + key);
+        return raw == null ? fallback : JSON.parse(raw);
+      } catch (e) { return fallback; }
+    },
+    set: function (key, value) {
+      try { window.localStorage.setItem(PREFIX + key, JSON.stringify(value)); return true; }
+      catch (e) { return false; }
+    },
+    clearAll: function () {
+      try {
+        Object.keys(window.localStorage).forEach(function (k) {
+          if (k.indexOf(PREFIX) === 0) window.localStorage.removeItem(k);
+        });
+      } catch (e) { /* ignore */ }
+    }
+  };
+
+  /* ---------- Sound ----------
+     Web Audio only. No <audio>/<video> media elements, because those take over
+     the phone's audio and pause Spotify/Apple Music. On iOS 17+ we also ask for
+     the "ambient" audio session, which mixes with music instead of stopping it. */
+  var ctx = null, out = null, volume = 1, louder = false, sessionTimer = null;
+
+  function setSession(type) {
+    try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) { /* unsupported */ }
+  }
+
+  function ensureCtx() {
+    if (!ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      setSession('ambient');
+      ctx = new AC();
+      out = ctx.createGain();
+      out.gain.value = volume;
+      out.connect(ctx.destination);
+    }
+    if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) { /* ignore */ } }
+    return ctx;
+  }
+
+  function tone(freq, dur, when, gain, type) {
+    var c = ensureCtx();
+    if (!c) return;
+    var t = c.currentTime + (when || 0);
+    var o = c.createOscillator();
+    var g = c.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain || 0.7, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(out);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+
+  function beforeCue() {
+    ensureCtx();
+    if (!louder) return;
+    /* EXPERIMENTAL: "transient" lets Safari duck the music under the cue,
+       then we return to "ambient". A native iOS build can do this properly. */
+    setSession('transient');
+    clearTimeout(sessionTimer);
+    sessionTimer = setTimeout(function () { setSession('ambient'); }, 1500);
+  }
+
+  IT.Sound = {
+    /* Must be called from a tap (iOS only allows audio after a user gesture). */
+    unlock: function () {
+      var c = ensureCtx();
+      if (!c) return;
+      var b = c.createBuffer(1, 1, 22050), s = c.createBufferSource();
+      s.buffer = b; s.connect(out); s.start(0);
+    },
+    setVolume: function (v) { volume = v; if (out) out.gain.value = v; },
+    setLouder: function (on) { louder = !!on; if (!on) setSession('ambient'); },
+    countdown: function () { beforeCue(); tone(880, 0.14, 0, 0.55); },
+    phase: function (kind) {
+      beforeCue();
+      if (kind === 'work') { tone(1175, 0.18, 0, 0.75); tone(1568, 0.4, 0.16, 0.75); }
+      else if (kind === 'rest') { tone(784, 0.18, 0, 0.7); tone(523, 0.45, 0.16, 0.7); }
+      else if (kind === 'roundReset') { tone(659, 0.16, 0, 0.6); tone(659, 0.16, 0.2, 0.6); tone(880, 0.35, 0.4, 0.6); }
+      else { tone(988, 0.3, 0, 0.6); }
+    },
+    finish: function () {
+      beforeCue();
+      [523, 659, 784, 1047].forEach(function (f, i) { tone(f, i === 3 ? 0.7 : 0.2, i * 0.16, 0.7); });
+    }
+  };
+
+  /* ---------- Voice ----------
+     Uses the phone's built-in text-to-speech. Note: on iOS, speech may briefly
+     lower (duck) the music volume; beeps never do. */
+  IT.Voice = {
+    available: 'speechSynthesis' in window,
+    say: function (text, vol) {
+      if (!this.available || !text) return;
+      try {
+        window.speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(text);
+        u.lang = 'en-US';
+        u.rate = 1.05;
+        u.volume = vol == null ? 1 : vol;
+        window.speechSynthesis.speak(u);
+      } catch (e) { /* ignore */ }
+    }
+  };
+
+  /* ---------- Keep screen awake ---------- */
+  var sentinel = null, wanted = false, video = null, drawTimer = null;
+
+  function videoFallback() {
+    /* For browsers without the Wake Lock API: play a tiny, silent, muted
+       canvas video. Muted video does not touch the audio session. Best effort. */
+    try {
+      if (!video) {
+        var cv = document.createElement('canvas');
+        cv.width = cv.height = 4;
+        if (!cv.captureStream) return false;
+        var g = cv.getContext('2d'), flip = false;
+        drawTimer = setInterval(function () { flip = !flip; g.fillStyle = flip ? '#000' : '#010101'; g.fillRect(0, 0, 4, 4); }, 1000);
+        video = document.createElement('video');
+        video.muted = true;
+        video.setAttribute('muted', '');
+        video.setAttribute('playsinline', '');
+        video.setAttribute('aria-hidden', 'true');
+        video.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0.01;pointer-events:none;';
+        video.srcObject = cv.captureStream(1);
+        document.body.appendChild(video);
+      }
+      var p = video.play();
+      if (p && p.catch) p.catch(function () { /* ignore */ });
+      return true;
+    } catch (e) { return false; }
+  }
+
+  IT.Awake = {
+    method: 'none',
+    supported: ('wakeLock' in navigator) ? 'native' : 'fallback',
+    acquire: function () {
+      wanted = true;
+      var self = this;
+      if ('wakeLock' in navigator) {
+        return navigator.wakeLock.request('screen').then(function (s) {
+          sentinel = s;
+          self.method = 'native';
+          s.addEventListener('release', function () { sentinel = null; });
+        }).catch(function () {
+          self.method = videoFallback() ? 'fallback' : 'none';
+        });
+      }
+      self.method = videoFallback() ? 'fallback' : 'none';
+      return Promise.resolve();
+    },
+    release: function () {
+      wanted = false;
+      if (sentinel) { try { sentinel.release(); } catch (e) { /* ignore */ } sentinel = null; }
+      if (video) { try { video.pause(); } catch (e) { /* ignore */ } }
+    }
+  };
+  document.addEventListener('visibilitychange', function () {
+    // Browsers drop the wake lock when the page is hidden; take it back on return.
+    if (wanted && document.visibilityState === 'visible' && !sentinel) IT.Awake.acquire();
+  });
+
+  /* ---------- Vibration (Android browsers; iPhone needs the native app) ---------- */
+  IT.Haptics = {
+    supported: 'vibrate' in navigator,
+    pulse: function (pattern) { try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) { /* ignore */ } }
+  };
+
+  /* ---------- Files ---------- */
+  IT.Files = {
+    download: function (filename, text, mime) {
+      try {
+        var blob = new Blob([text], { type: mime || 'text/plain' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+        return true;
+      } catch (e) { return false; }
+    },
+    copy: function (text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+      return Promise.reject(new Error('no clipboard'));
+    }
+  };
+})(window.IT = window.IT || {});
+
+/* Line icons drawn for this app (24px grid, stroke = currentColor). */
+(function (IT) {
+  'use strict';
+  function svg(body, size, fill) {
+    size = size || 24;
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="' + (fill || 'none') +
+      '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + '</svg>';
+  }
+  var P = {
+    menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    play: '<path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor" stroke="none"/>',
+    pause: '<rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/>',
+    work: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z" fill="currentColor"/>',
+    rest: '<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>',
+    ex: '<circle cx="12" cy="12" r="9"/><path d="M13 6.5 8.5 13H12l-1 4.5 4.5-6.5H12z" fill="currentColor"/>',
+    rounds: '<path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/>',
+    reset: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    calendar: '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    chevrons: '<path d="m6 7 5 5-5 5M13 7l5 5-5 5"/>',
+    pencil: '<path d="M4 20h4L19 9a2.83 2.83 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+    updown: '<path d="m8 9 4-4 4 4M8 15l4 4 4-4"/>',
+    close: '<path d="M6 6l12 12M18 6 6 18"/>',
+    skip: '<path d="M6 6v12l9-6z" fill="currentColor"/><path d="M18 6v12"/>',
+    back: '<path d="M18 6v12l-9-6z" fill="currentColor"/><path d="M6 6v12"/>',
+    stopwatch: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 10v4M10 2.5h4M18.5 6.5 20 5"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+    chart: '<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M8 16v-4M12 16V8M16 16v-6"/>',
+    heart: '<path d="M20.4 5.6a5 5 0 0 0-7.1 0L12 6.9l-1.3-1.3a5 5 0 0 0-7.1 7.1L12 21l8.4-8.3a5 5 0 0 0 0-7.1z"/><path d="M5 12h3.5l1.5-2.5 2.5 5 1.5-2.5H19"/>',
+    download: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',
+    trash: '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/>'
+  };
+  IT.icon = function (name, size) { return svg(P[name] || '', size); };
+})(window.IT = window.IT || {});
+
+/* UI layer: screens, gestures and wiring. Talks to the core (Plan, Engine,
+   Stats) and to the platform adapters (Store, Sound, Voice, Awake, Haptics,
+   Files); never to browser audio/storage APIs directly. */
+(function (IT) {
+  'use strict';
+  var Plan = IT.Plan, Store = IT.Store, Stats = IT.Stats, icon = IT.icon;
+  var clock = Stats.clock;
+
+  var DEFAULT_SETTINGS = {
+    warmup: 10,          // seconds of "get ready" before the first work
+    guide: 'beeps',      // 'voice' | 'beeps' | 'muted'
+    volume: 1,
+    louder: false,       // experimental: duck music under cues
+    vibrate: true,
+    speakNames: true,
+    pauseOnLeave: false
+  };
+
+  var FIELDS = {
+    work:       { label: 'Work',        icon: 'work',   cls: 'c-work',   time: true, min: 5, max: 300, step: 5, major: 30 },
+    rest:       { label: 'Rest',        icon: 'rest',   cls: 'c-rest',   time: true, min: 0, max: 300, step: 5, major: 30 },
+    exercises:  { label: 'Exercises',   icon: 'ex',     cls: 'c-ex',     min: 1, max: 20, step: 1, major: 5 },
+    rounds:     { label: 'Rounds',      icon: 'rounds', cls: 'c-rounds', min: 1, max: 50, step: 1, major: 5, suffix: '×' },
+    roundReset: { label: 'Round reset', icon: 'reset',  cls: 'c-reset',  time: true, min: 0, max: 300, step: 5, major: 30 }
+  };
+  var FIELD_ORDER = ['work', 'rest', 'exercises', 'rounds', 'roundReset'];
+
+  var PHASES = {
+    warmup:     { label: 'Get ready',   cls: 'c-warmup', say: 'Get ready' },
+    work:       { label: 'Work',        cls: 'c-work',   say: 'Work' },
+    rest:       { label: 'Rest',        cls: 'c-rest',   say: 'Rest' },
+    roundReset: { label: 'Round reset', cls: 'c-reset',  say: 'Round reset' }
+  };
+
+  var S = {
+    workout: Plan.normalize(Store.get('workout', Plan.DEFAULT_WORKOUT)),
+    settings: Object.assign({}, DEFAULT_SETTINGS, Store.get('settings', {})),
+    history: Store.get('history', []),
+    view: 'timer',
+    statsRange: 'all',
+    run: null
+  };
+  if (!Array.isArray(S.history)) S.history = [];
+
+  var root, mainEl, fullEl, layerEl, actions = {};
+
+  /* ---------- helpers ---------- */
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function saveWorkout() { Store.set('workout', S.workout); }
+  function saveSettings() { Store.set('settings', S.settings); }
+  function saveHistory() { Store.set('history', S.history); }
+  function fieldValueText(key, v) {
+    var f = FIELDS[key];
+    if (f.time) return clock(v);
+    return v + (f.suffix || '');
+  }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  function fmtDate(ts) {
+    var d = new Date(ts);
+    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+  function fmtTime(ts) { return new Date(ts).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); }
+  function haptic(p) { if (S.settings.vibrate) IT.Haptics.pulse(p); }
+
+  var toastTimer;
+  function toast(msg) {
+    var old = root.querySelector('.it-toast');
+    if (old) old.remove();
+    var t = document.createElement('div');
+    t.className = 'it-toast';
+    t.setAttribute('role', 'status');
+    t.textContent = msg;
+    root.appendChild(t);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.remove(); }, 2600);
+  }
+
+  /* ---------- layer: drawer, action sheets, dialogs ---------- */
+  function closeLayer() { layerEl.innerHTML = ''; layerEl.hidden = true; }
+  function openLayer(html) {
+    layerEl.innerHTML = '<div class="it-scrim" data-action="close-layer"></div>' + html;
+    layerEl.hidden = false;
+  }
+  /* options: [{label, run, danger}] */
+  var sheetHandlers = [];
+  function actionSheet(title, options, onCancel) {
+    sheetHandlers = options.map(function (o) { return o.run; });
+    sheetHandlers.cancel = onCancel || null;
+    openLayer(
+      '<div class="it-sheetwrap" data-action="sheet-cancel"><div class="it-actions" role="dialog" aria-label="' + esc(title || 'Options') + '">' +
+        '<div class="it-actions-group">' +
+          (title ? '<div class="it-actions-title">' + esc(title) + '</div>' : '') +
+          options.map(function (o, i) {
+            return '<button class="it-action' + (o.danger ? ' danger' : '') + '" data-action="sheet-pick" data-i="' + i + '">' + esc(o.label) + '</button>';
+          }).join('') +
+        '</div>' +
+        '<div class="it-actions-group"><button class="it-action cancel" data-action="sheet-cancel">Cancel</button></div>' +
+      '</div></div>'
+    );
+  }
+  actions['sheet-pick'] = function (el) {
+    var fn = sheetHandlers[+el.getAttribute('data-i')];
+    closeLayer();
+    if (fn) fn();
+  };
+  actions['sheet-cancel'] = function (el, ev) {
+    if (ev && el.classList.contains('it-sheetwrap') && ev.target !== el) return;
+    var fn = sheetHandlers.cancel;
+    closeLayer();
+    if (fn) fn();
+  };
+  actions['close-layer'] = function () {
+    var fn = sheetHandlers.cancel;
+    closeLayer();
+    if (fn) fn();
+  };
+
+  var dialogSubmit = null;
+  function dialog(title, bodyHtml, okLabel, onOk) {
+    sheetHandlers = []; sheetHandlers.cancel = null;
+    dialogSubmit = onOk;
+    openLayer(
+      '<div class="it-sheetwrap"><form class="it-dialog" role="dialog" aria-label="' + esc(title) + '" novalidate>' +
+        '<h2>' + esc(title) + '</h2>' +
+        '<div class="it-dialog-body">' + bodyHtml + '</div>' +
+        '<div class="it-dialog-actions">' +
+          '<button type="button" class="it-btn plain" data-action="close-layer">Cancel</button>' +
+          '<button type="submit" class="it-btn brand">' + esc(okLabel || 'Save') + '</button>' +
+        '</div>' +
+      '</form></div>'
+    );
+    var first = layerEl.querySelector('input');
+    if (first) setTimeout(function () { try { first.focus(); first.select(); } catch (e) { /* ignore */ } }, 60);
+  }
+  function onDialogSubmit(ev) {
+    ev.preventDefault();
+    var form = ev.target;
+    var fn = dialogSubmit;
+    dialogSubmit = null;
+    var keep = fn ? fn(form) === false : false;
+    if (!keep) closeLayer();
+  }
+
+  /* ---------- drawer ---------- */
+  actions.menu = function () {
+    var items = [['timer', 'stopwatch', 'Timer'], ['history', 'calendar', 'History'], ['settings', 'gear', 'Settings'], ['stats', 'chart', 'Statistics']];
+    sheetHandlers = []; sheetHandlers.cancel = null;
+    openLayer(
+      '<aside class="it-drawer" aria-label="Menu">' +
+        '<div class="it-drawer-head">' + icon('stopwatch', 40) + '<span>Interval<br>Timer</span></div>' +
+        '<nav>' + items.map(function (it) {
+          return '<button class="it-nav" data-action="nav" data-to="' + it[0] + '"' + (S.view === it[0] ? ' aria-current="page"' : '') + '>' + icon(it[1], 26) + it[2] + '</button>';
+        }).join('') + '</nav>' +
+        '<div class="it-drawer-foot">Everything is saved on this device only. No account needed.</div>' +
+      '</aside>'
+    );
+  };
+  actions.nav = function (el) {
+    closeLayer();
+    S.view = el.getAttribute('data-to');
+    render();
+    mainEl.scrollTop = 0;
+  };
+
+  /* ---------- main views ---------- */
+  function pageHead(title, rightHtml) {
+    return '<header class="it-pagehead"><div class="it-bar">' +
+      '<button class="it-iconbtn" data-action="menu" aria-label="Open menu">' + icon('menu', 28) + '</button>' +
+      '<h1>' + esc(title) + '</h1>' + (rightHtml || '<span></span>') + '</div></header>';
+  }
+
+  function viewTimer() {
+    var w = S.workout;
+    var total = Plan.totalSeconds(w);
+    var rows = FIELD_ORDER.map(function (k) {
+      var f = FIELDS[k];
+      return '<button class="it-row ' + f.cls + '" data-action="edit" data-field="' + k + '">' +
+        '<span class="it-row-icon">' + icon(f.icon, 30) + '</span>' +
+        '<span class="it-row-label">' + f.label + '</span>' +
+        '<span class="it-row-value num">' + esc(fieldValueText(k, w[k])) + '</span></button>';
+    }).join('');
+    var warm = S.settings.warmup;
+    return '<div class="it-hero">' +
+        '<div class="it-bar"><button class="it-iconbtn" data-action="menu" aria-label="Open menu">' + icon('menu', 28) + '</button><h1>Interval Timer</h1><span></span></div>' +
+        '<div class="it-total"><div class="it-total-label">Total time</div>' +
+        '<div class="it-total-time num">' + clock(total) + '</div>' +
+        '<div class="it-total-sub">' + plural(w.rounds, 'round', 'rounds') + ' · ' + plural(w.exercises, 'exercise', 'exercises') + (warm ? ' · ' + warm + 's warm-up' : '') + '</div></div>' +
+      '</div>' +
+      '<div class="it-sheet">' +
+        '<button class="it-play" data-action="start" aria-label="Start workout">' + icon('play', 50) + '</button>' +
+        '<div class="it-sheet-inner">' +
+          '<button class="it-row it-row--load" data-action="load-previous">' + '<span class="it-row-icon">' + icon('calendar', 26) + '</span>' +
+            '<span class="it-row-label">Load previous workout</span>' + icon('chevrons', 22) + '</button>' +
+          rows +
+        '</div>' +
+      '</div>';
+  }
+
+  function viewHistory() {
+    var list = S.history.slice().sort(function (a, b) { return b.at - a.at; });
+    var body;
+    if (!list.length) {
+      body = '<div class="it-empty">' + icon('calendar', 40) + '<b>No workouts yet</b>' +
+        '<span>Finished workouts show up here, so you can load their settings again.</span>' +
+        '<button class="it-btn brand" data-action="nav" data-to="timer">Go to timer</button></div>';
+    } else {
+      body = list.map(function (h) {
+        var w = h.workout || {};
+        var mins = Math.floor((h.seconds || 0) / 60), secs = (h.seconds || 0) % 60;
+        return '<button class="it-card" data-action="history-item" data-id="' + esc(h.id) + '">' +
+          '<div class="it-card-head"><span style="color:var(--muted)">' + icon('calendar', 26) + '</span>' +
+            '<div class="it-card-date"><b>' + esc(h.name || fmtDate(h.at)) + (h.complete ? '' : '<span class="it-tag" style="display:inline-block">ended early</span>') + '</b>' +
+            '<span>' + esc((h.name ? fmtDate(h.at) + ' · ' : '') + fmtTime(h.at)) + '</span></div>' +
+            '<div class="it-card-dur num">' + (mins ? mins + '<small>min</small>' : '') + secs + '<small>s</small></div></div>' +
+          '<div class="it-card-grid num">' +
+            '<div>Work<b>' + esc(w.work) + 's</b></div><div>Rest<b>' + esc(w.rest) + 's</b></div>' +
+            '<div>Exercises<b>' + esc(w.exercises) + '</b></div><div>Rounds<b>' + esc(w.rounds) + '</b></div>' +
+            '<div>Reset<b>' + esc(w.roundReset) + 's</b></div>' +
+          '</div></button>';
+      }).join('');
+    }
+    return pageHead('History', '<button class="it-iconbtn" data-action="export" aria-label="Export history">' + icon('download', 26) + '</button>') +
+      '<div class="it-pagebody">' + body + '</div>';
+  }
+
+  function seg(name, options, current) {
+    return '<div class="it-seg" role="group">' + options.map(function (o) {
+      return '<button data-action="set" data-key="' + name + '" data-val="' + esc(o[0]) + '" aria-pressed="' + (String(current) === String(o[0])) + '">' + esc(o[1]) + '</button>';
+    }).join('') + '</div>';
+  }
+  function toggle(key, title, sub) {
+    return '<div class="it-setting"><div class="it-setting-text"><b>' + esc(title) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div>' +
+      '<button class="it-switch" role="switch" aria-label="' + esc(title) + '" aria-checked="' + !!S.settings[key] + '" data-action="toggle" data-key="' + key + '"></button></div>';
+  }
+
+  function viewSettings() {
+    var s = S.settings;
+    var awake = IT.Awake.supported === 'native' ? 'Your browser supports keeping the screen on.' : 'Your browser has no screen-on support, so a fallback is used. Update iOS if the screen still dims.';
+    return pageHead('Settings') +
+      '<div class="it-pagebody">' +
+        '<h2 class="it-section">Warm-up time</h2>' + seg('warmup', [[0, '0s'], [10, '10s'], [30, '30s'], [60, '60s']], s.warmup) +
+        '<h2 class="it-section">Workout audio guide</h2>' + seg('guide', [['voice', 'Voice'], ['beeps', 'Beeps'], ['muted', 'Muted']], s.guide) +
+        '<h2 class="it-section" style="display:flex;justify-content:space-between"><label for="it-volume">Audio guide volume</label><span class="num" id="it-volume-val">' + Math.round(s.volume * 100) + '%</span></h2>' +
+        '<div class="it-range-row"><input id="it-volume" type="range" min="0" max="100" step="5" value="' + Math.round(s.volume * 100) + '" data-input="volume"></div>' +
+        '<button class="it-btn plain" data-action="test-sound">Play test sounds</button>' +
+        '<div class="it-group">' +
+          toggle('speakNames', 'Speak name of exercise', 'Says the exercise name when work starts') +
+          toggle('vibrate', 'Vibration', IT.Haptics.supported ? 'Buzz at each change' : 'Not supported by this browser (iPhone needs the app version)') +
+          toggle('pauseOnLeave', 'Pause workout when I leave the app', null) +
+          toggle('louder', 'Play sounds louder than my music', 'Experimental. Off means your music keeps playing at full volume.') +
+        '</div>' +
+        '<div class="it-group"><div class="it-setting"><div class="it-setting-text"><b>Screen stays on</b><span>' + esc(awake) + '</span></div></div>' +
+        '<div class="it-setting"><div class="it-setting-text"><b>Your data</b><span>Workouts and settings are saved on this device only.</span></div></div></div>' +
+        '<button class="it-btn danger" data-action="erase">Erase all data</button>' +
+      '</div>';
+  }
+
+  function viewStats() {
+    var sum = Stats.summary(S.history, S.statsRange, Date.now());
+    function tile(c, ic, num, label) {
+      return '<div class="it-stat" style="--c:var(' + c + ')"><div class="it-stat-icon">' + icon(ic, 32) + '</div>' +
+        '<div class="it-stat-num num">' + num + '</div><div class="it-stat-label">' + label + '</div></div>';
+    }
+    return pageHead('Statistics') +
+      '<div class="it-pagebody">' +
+        '<h2 class="it-section">Time period</h2>' +
+        '<div class="it-seg" role="group">' + [['all', 'All time'], ['week', 'Last 7 days'], ['month', 'Last 30 days']].map(function (o) {
+          return '<button data-action="stats-range" data-val="' + o[0] + '" aria-pressed="' + (S.statsRange === o[0]) + '">' + o[1] + '</button>';
+        }).join('') + '</div>' +
+        '<div class="it-stats">' +
+          tile('--work', 'ex', sum.streak, 'Days<br>in a row') +
+          tile('--rest', 'heart', sum.count, 'Workouts<br>completed') +
+          tile('--rounds', 'stopwatch', clock(sum.seconds), 'Workout<br>time') +
+        '</div>' +
+      '</div>';
+  }
+
+  function render() {
+    var v = S.view;
+    mainEl.innerHTML = v === 'history' ? viewHistory() : v === 'settings' ? viewSettings() : v === 'stats' ? viewStats() : viewTimer();
+  }
+
+  /* ---------- settings actions ---------- */
+  actions.set = function (el) {
+    var key = el.getAttribute('data-key'), val = el.getAttribute('data-val');
+    S.settings[key] = key === 'warmup' ? +val : val;
+    saveSettings();
+    render();
+  };
+  actions.toggle = function (el) {
+    var key = el.getAttribute('data-key');
+    S.settings[key] = !S.settings[key];
+    saveSettings();
+    el.setAttribute('aria-checked', String(S.settings[key]));
+    if (key === 'louder') IT.Sound.setLouder(S.settings.louder);
+    if (key === 'vibrate' && S.settings.vibrate) haptic(30);
+  };
+  actions['test-sound'] = function () {
+    IT.Sound.unlock();
+    IT.Sound.countdown();
+    setTimeout(function () { IT.Sound.phase('work'); }, 500);
+    setTimeout(function () { IT.Sound.phase('rest'); }, 1400);
+    if (S.settings.guide === 'voice') setTimeout(function () { IT.Voice.say('Work', S.settings.volume); }, 2300);
+  };
+  actions['stats-range'] = function (el) { S.statsRange = el.getAttribute('data-val'); render(); };
+  actions.erase = function () {
+    actionSheet('Erase all workouts, history and settings on this device?', [{
+      label: 'Erase everything', danger: true, run: function () {
+        Store.clearAll();
+        S.workout = Plan.normalize(Plan.DEFAULT_WORKOUT);
+        S.settings = Object.assign({}, DEFAULT_SETTINGS);
+        S.history = [];
+        render();
+        toast('All data erased');
+      }
+    }]);
+  };
+
+  /* ---------- history actions ---------- */
+  actions['load-previous'] = function () {
+    S.view = 'history';
+    render();
+    if (S.history.length) toast('Tap a workout to use its settings');
+  };
+  function findHistory(id) { return S.history.filter(function (h) { return h.id === id; })[0]; }
+  function nameWorkout(h, after) {
+    dialog(h.name ? 'Rename workout' : 'Name this workout',
+      '<input class="it-input" id="it-name" name="name" maxlength="60" placeholder="e.g. Farmers carry 15" value="' + esc(h.name || '') + '" autocomplete="off">',
+      'Save', function (form) {
+        h.name = form.elements.name.value.trim().slice(0, 60);
+        saveHistory();
+        if (after) after(); else render();
+      });
+  }
+  actions['history-item'] = function (el) {
+    var h = findHistory(el.getAttribute('data-id'));
+    if (!h) return;
+    actionSheet(h.name || fmtDate(h.at), [
+      { label: 'Use these settings', run: function () {
+        S.workout = Plan.normalize(h.workout);
+        saveWorkout();
+        S.view = 'timer';
+        render();
+        toast('Settings loaded');
+      } },
+      { label: h.name ? 'Rename this workout' : 'Name this workout', run: function () { nameWorkout(h); } },
+      { label: 'Delete workout', danger: true, run: function () {
+        actionSheet('Delete this workout from history?', [{ label: 'Delete', danger: true, run: function () {
+          S.history = S.history.filter(function (x) { return x !== h; });
+          saveHistory();
+          render();
+        } }]);
+      } }
+    ]);
+  };
+  function historyCsv() {
+    var lines = ['date,name,duration_seconds,work,rest,exercises,rounds,round_reset,completed'];
+    S.history.slice().sort(function (a, b) { return a.at - b.at; }).forEach(function (h) {
+      var w = h.workout || {};
+      lines.push([new Date(h.at).toISOString(), '"' + String(h.name || '').replace(/"/g, '""') + '"', h.seconds, w.work, w.rest, w.exercises, w.rounds, w.roundReset, h.complete ? 'yes' : 'no'].join(','));
+    });
+    return lines.join('\n');
+  }
+  actions['export'] = function () {
+    if (!S.history.length) { toast('No workouts to export yet'); return; }
+    actionSheet('Export history', [
+      { label: 'Download CSV file', run: function () {
+        if (!IT.Files.download('interval-timer-history.csv', historyCsv(), 'text/csv')) toast('Download is not available here');
+      } },
+      { label: 'Copy as text', run: function () {
+        IT.Files.copy(historyCsv()).then(function () { toast('Copied'); }, function () { toast('Copy is not available here'); });
+      } }
+    ]);
+  };
+
+  /* ---------- editor (full-screen value picker) ---------- */
+  var editKey = null;
+  function rulerPos(f, v) {
+    var frac = (Math.max(f.min, Math.min(f.max, v)) - f.min) / (f.max - f.min);
+    return 'calc(26px + (100% - 52px) * ' + (1 - frac).toFixed(5) + ')';
+  }
+  function rulerLabels(f) {
+    var vals = [];
+    if (f.min % f.major !== 0) vals.push(f.min);
+    for (var v = Math.ceil(f.min / f.major) * f.major; v <= f.max; v += f.major) vals.push(v);
+    return vals;
+  }
+  actions.edit = function (el) {
+    editKey = el.getAttribute('data-field');
+    var f = FIELDS[editKey], v = S.workout[editKey];
+    var ticks = '';
+    for (var t = Math.ceil(f.min / f.step) * f.step; t <= f.max; t += f.step) {
+      ticks += '<span class="it-tick' + (t % f.major === 0 ? ' major' : '') + '" style="top:' + rulerPos(f, t) + '"></span>';
+    }
+    var labels = rulerLabels(f).map(function (x) {
+      return '<span class="it-ruler-label num" data-v="' + x + '" style="top:' + rulerPos(f, x) + '">' + (f.time ? x : x + (f.suffix || '')) + '</span>';
+    }).join('');
+    fullEl.innerHTML =
+      '<div class="it-full ' + f.cls + '" role="dialog" aria-label="' + f.label + '">' +
+        '<div class="it-full-top"><span></span><button class="it-chip" data-action="close-editor">Done</button></div>' +
+        '<div class="it-ed-title">' + icon(f.icon, 30) + f.label + '</div>' +
+        '<div class="it-ed-value"><button class="it-ed-big num" data-action="type-value" aria-label="Type a value"><span id="it-ed-val">' + esc(fieldValueText(editKey, v)) + '</span>' + icon('pencil', 34) + '</button></div>' +
+        (editKey === 'exercises' ? '<button class="it-pill" data-action="name-exercises">' + icon('pencil', 18) + 'Name exercises</button>' : '') +
+        '<div class="it-ruler" role="slider" tabindex="0" aria-label="' + f.label + '" aria-valuemin="' + f.min + '" aria-valuemax="' + f.max + '">' +
+          '<div class="it-ruler-ticks">' + ticks + '</div>' + labels +
+          '<div class="it-ruler-fade"></div><div class="it-ruler-fade bottom"></div>' +
+          '<div class="it-ruler-line"></div><div class="it-thumb">' + icon('updown', 22) + '</div>' +
+        '</div>' +
+      '</div>';
+    fullEl.hidden = false;
+    bindRuler(fullEl.querySelector('.it-ruler'));
+    updateEditor();
+  };
+  function setEditValue(v, fromGesture) {
+    var f = FIELDS[editKey];
+    var old = S.workout[editKey];
+    if (fromGesture) v = Math.max(f.min, Math.min(f.max, Math.round(v / f.step) * f.step));
+    if (v === old) return;
+    S.workout[editKey] = v;
+    if (editKey === 'exercises') S.workout.names = S.workout.names.slice(0, Math.max(v, S.workout.names.length));
+    S.workout = Plan.normalize(S.workout);
+    saveWorkout();
+    if (fromGesture) haptic(8);
+    updateEditor();
+  }
+  function updateEditor() {
+    var f = FIELDS[editKey], v = S.workout[editKey];
+    var valEl = fullEl.querySelector('#it-ed-val');
+    if (!valEl) return;
+    valEl.textContent = fieldValueText(editKey, v);
+    var pos = rulerPos(f, v);
+    fullEl.querySelector('.it-thumb').style.top = pos;
+    fullEl.querySelector('.it-ruler-line').style.top = pos;
+    var r = fullEl.querySelector('.it-ruler');
+    r.setAttribute('aria-valuenow', v);
+    r.setAttribute('aria-valuetext', fieldValueText(editKey, v));
+    var near = null, best = Infinity;
+    fullEl.querySelectorAll('.it-ruler-label').forEach(function (l) {
+      var d = Math.abs(+l.getAttribute('data-v') - v);
+      if (d < best) { best = d; near = l; }
+      l.classList.remove('on');
+    });
+    if (near && best < f.major / 2) near.classList.add('on');
+  }
+  function bindRuler(el) {
+    var startY = 0, startV = 0, moved = false, active = false;
+    function valueAt(clientY) {
+      var f = FIELDS[editKey], r = el.getBoundingClientRect();
+      var frac = 1 - (clientY - r.top - 26) / (r.height - 52);
+      return f.min + frac * (f.max - f.min);
+    }
+    el.addEventListener('pointerdown', function (e) {
+      active = true; moved = false;
+      startY = e.clientY;
+      var f = FIELDS[editKey];
+      startV = Math.max(f.min, Math.min(f.max, S.workout[editKey]));
+      try { el.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      e.preventDefault();
+    });
+    el.addEventListener('pointermove', function (e) {
+      if (!active) return;
+      var dy = e.clientY - startY;
+      if (!moved && Math.abs(dy) < 6) return;
+      moved = true;
+      var f = FIELDS[editKey], h = el.getBoundingClientRect().height - 52;
+      setEditValue(startV - dy / h * (f.max - f.min), true);
+    });
+    function end(e) {
+      if (!active) return;
+      active = false;
+      if (!moved && e.type === 'pointerup') setEditValue(valueAt(e.clientY), true);
+    }
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+    el.addEventListener('keydown', function (e) {
+      var f = FIELDS[editKey], v = S.workout[editKey];
+      if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { setEditValue(v + f.step, true); e.preventDefault(); }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { setEditValue(v - f.step, true); e.preventDefault(); }
+    });
+  }
+  actions['close-editor'] = function () {
+    fullEl.hidden = true; fullEl.innerHTML = ''; editKey = null;
+    render();
+  };
+  actions['type-value'] = function () {
+    var f = FIELDS[editKey], v = S.workout[editKey], key = editKey;
+    if (f.time) {
+      dialog(f.label + ' time',
+        '<div class="it-timefields num"><div><input class="it-input" name="m" id="it-min" inputmode="numeric" pattern="[0-9]*" maxlength="2" value="' + Math.floor(v / 60) + '" aria-label="Minutes"><span class="lbl">min</span></div>:' +
+        '<div><input class="it-input" name="s" id="it-sec" inputmode="numeric" pattern="[0-9]*" maxlength="2" value="' + String(v % 60).padStart(2, '0') + '" aria-label="Seconds"><span class="lbl">sec</span></div></div>',
+        'Set', function (form) {
+          var total = (parseInt(form.elements.m.value, 10) || 0) * 60 + (parseInt(form.elements.s.value, 10) || 0);
+          if (total < (key === 'work' ? 1 : 0)) { toast('Work needs at least 1 second'); return false; }
+          editKey = key;
+          setEditValue(Math.min(total, 5999), false);
+        });
+    } else {
+      dialog(f.label,
+        '<input class="it-input num" name="n" id="it-count" inputmode="numeric" pattern="[0-9]*" maxlength="2" value="' + v + '" aria-label="' + f.label + '">',
+        'Set', function (form) {
+          var n = parseInt(form.elements.n.value, 10);
+          if (!(n >= 1 && n <= 99)) { toast('Enter a number from 1 to 99'); return false; }
+          editKey = key;
+          setEditValue(n, false);
+        });
+    }
+  };
+  actions['name-exercises'] = function () {
+    var n = S.workout.exercises, fields = '';
+    for (var i = 1; i <= n; i++) {
+      fields += '<div class="it-field"><label for="it-ex-' + i + '">' + i + '</label><input class="it-input" id="it-ex-' + i + '" name="ex' + i + '" maxlength="60" placeholder="Exercise ' + i + '" value="' + esc(Plan.exerciseName(S.workout, i)) + '" autocomplete="off"></div>';
+    }
+    dialog('Name exercises', fields, 'Save', function (form) {
+      var names = [];
+      for (var j = 1; j <= n; j++) names.push(form.elements['ex' + j].value.trim());
+      S.workout.names = names;
+      saveWorkout();
+      toast('Names saved');
+    });
+  };
+
+  /* ---------- running workout ---------- */
+  var loopTimer = null;
+  function cue(kind, step, w) {
+    var g = S.settings.guide;
+    if (kind === 'done') {
+      if (g !== 'muted') IT.Sound.finish();
+      if (g === 'voice') setTimeout(function () { IT.Voice.say('Workout complete', S.settings.volume); }, 700);
+      haptic([200, 100, 200, 100, 400]);
+      return;
+    }
+    haptic(kind === 'work' ? [120, 60, 120] : 300);
+    if (g === 'muted') return;
+    IT.Sound.phase(kind);
+    var name = kind === 'work' ? Plan.exerciseName(w, step.exercise) : '';
+    var say = '';
+    if (g === 'voice') say = PHASES[kind].say + (S.settings.speakNames && name ? '. ' + name : '');
+    else if (S.settings.speakNames && name) say = name;
+    if (kind === 'warmup' && g === 'voice' && S.settings.speakNames) {
+      var firstName = Plan.exerciseName(w, 1);
+      if (firstName) say += '. First up, ' + firstName;
+    }
+    if (say) setTimeout(function () { IT.Voice.say(say, S.settings.volume); }, 550);
+  }
+
+  actions.start = function () {
+    IT.Sound.unlock();                       // must happen inside the tap
+    IT.Sound.setVolume(S.settings.volume);
+    IT.Sound.setLouder(S.settings.louder);
+    if (S.settings.guide === 'voice' || S.settings.speakNames) IT.Voice.say(' ', 0); // unlock speech on iOS
+    IT.Awake.acquire();
+    var w = Plan.normalize(S.workout);
+    var steps = Plan.build(w, S.settings.warmup);
+    var engine = new IT.Engine(steps);
+    var now = Date.now();
+    engine.start(now);
+    S.run = { engine: engine, workout: w, lastSec: Math.ceil(steps[0].duration), startedAt: now, saved: null };
+    renderRun();
+    cue(steps[0].kind, steps[0], w);
+    clearInterval(loopTimer);
+    loopTimer = setInterval(runLoop, 100);
+  };
+
+  function renderRun() {
+    fullEl.innerHTML =
+      '<div class="it-full c-work" id="it-run" role="region" aria-label="Workout running">' +
+        '<div class="it-run-fill" id="it-run-fill"></div>' +
+        '<div class="it-full-top it-run-top">' +
+          '<button class="it-chip" data-action="stop" aria-label="End workout" style="display:flex;align-items:center;gap:6px">' + icon('close', 20) + 'End</button>' +
+          '<div class="it-run-meta num"><span id="it-run-left">0:00</span><small>left</small></div>' +
+        '</div>' +
+        '<div class="it-run-mid">' +
+          '<span class="it-paused-tag" id="it-run-paused" hidden>PAUSED</span>' +
+          '<div class="it-run-phase" id="it-run-phase"></div>' +
+          '<div class="it-run-name" id="it-run-name"></div>' +
+          '<div class="it-run-clock num" id="it-run-clock" aria-live="off"></div>' +
+          '<div class="it-run-round num" id="it-run-round"></div>' +
+        '</div>' +
+        '<div class="it-run-bottom">' +
+          '<div class="it-run-next" id="it-run-next"></div>' +
+          '<div class="it-run-controls">' +
+            '<button class="it-ctl" data-action="run-back" aria-label="Restart interval">' + icon('back', 26) + '</button>' +
+            '<button class="it-ctl main" data-action="run-toggle" id="it-run-toggle" aria-label="Pause">' + icon('pause', 40) + '</button>' +
+            '<button class="it-ctl" data-action="run-skip" aria-label="Skip interval">' + icon('skip', 26) + '</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    fullEl.hidden = false;
+    updateRun(Date.now());
+  }
+
+  function stepLabel(step, w) {
+    var name = step.kind === 'work' ? Plan.exerciseName(w, step.exercise) : '';
+    return { phase: PHASES[step.kind].label, name: name };
+  }
+
+  function updateRun(now) {
+    var R = S.run;
+    if (!R || R.saved) return;
+    var e = R.engine, step = e.current(), w = R.workout;
+    var box = fullEl.querySelector('#it-run');
+    if (!box) return;
+    var cls = PHASES[step.kind].cls;
+    if (!box.classList.contains(cls)) box.className = 'it-full ' + cls;
+    var lab = stepLabel(step, w);
+    setText('#it-run-phase', lab.phase);
+    setText('#it-run-name', lab.name || (step.kind === 'work' && w.exercises > 1 ? 'Exercise ' + step.exercise : ''));
+    setText('#it-run-clock', clock(Math.ceil(e.remainingMs(now) / 1000)));
+    setText('#it-run-left', clock(Math.ceil(e.totalRemainingMs(now) / 1000)));
+    var roundTxt = step.kind === 'warmup' ? plural(w.rounds, 'round', 'rounds') + ' ahead' :
+      'Round ' + step.round + ' of ' + w.rounds + (w.exercises > 1 ? ' · Exercise ' + step.exercise + ' of ' + w.exercises : '');
+    setText('#it-run-round', roundTxt);
+    var nx = e.next();
+    var nextTxt = 'Last interval';
+    if (nx) {
+      var nl = stepLabel(nx, w);
+      nextTxt = 'Next: ' + nl.phase + (nl.name ? ' · ' + nl.name : '') + ' · ' + clock(nx.duration);
+    }
+    setText('#it-run-next', nextTxt);
+    fullEl.querySelector('#it-run-fill').style.height = (e.progress(now) * 100).toFixed(2) + '%';
+    var paused = !e.running;
+    fullEl.querySelector('#it-run-paused').hidden = !paused;
+    var tg = fullEl.querySelector('#it-run-toggle');
+    if (tg.getAttribute('data-state') !== String(paused)) {
+      tg.setAttribute('data-state', String(paused));
+      tg.innerHTML = paused ? icon('play', 42) : icon('pause', 40);
+      tg.setAttribute('aria-label', paused ? 'Resume' : 'Pause');
+    }
+  }
+  function setText(sel, txt) {
+    var el = fullEl.querySelector(sel);
+    if (el && el.textContent !== txt) el.textContent = txt;
+  }
+
+  function handleEvents(events, now) {
+    if (!events.length) return;
+    var R = S.run, last = events[events.length - 1];
+    if (last.type === 'done') { finishRun(true); return; }
+    var step = R.engine.current();
+    R.lastSec = Math.ceil(R.engine.remainingMs(now) / 1000);
+    cue(step.kind, step, R.workout);
+  }
+
+  function runLoop() {
+    var R = S.run;
+    if (!R || R.saved) return;
+    var now = Date.now(), e = R.engine;
+    var events = e.tick(now);
+    handleEvents(events, now);
+    if (!S.run || S.run.saved) return;
+    if (e.running) {
+      var sec = Math.ceil(e.remainingMs(now) / 1000);
+      if (sec !== R.lastSec) {
+        if (sec >= 1 && sec <= 3 && sec === R.lastSec - 1 && e.current().duration >= 5 && S.settings.guide !== 'muted') IT.Sound.countdown();
+        R.lastSec = sec;
+      }
+    }
+    updateRun(now);
+  }
+
+  actions['run-toggle'] = function () {
+    var R = S.run;
+    if (!R) return;
+    var now = Date.now();
+    IT.Sound.unlock();
+    if (R.engine.running) R.engine.pause(now); else R.engine.resume(now);
+    haptic(20);
+    updateRun(now);
+  };
+  actions['run-skip'] = function () {
+    var R = S.run;
+    if (!R) return;
+    var now = Date.now();
+    handleEvents(R.engine.skip(now), now);
+    if (S.run && !S.run.saved) updateRun(now);
+  };
+  actions['run-back'] = function () {
+    var R = S.run;
+    if (!R) return;
+    var now = Date.now();
+    handleEvents(R.engine.back(now), now);
+    updateRun(now);
+  };
+  actions.stop = function () {
+    var R = S.run;
+    if (!R) return;
+    var wasRunning = R.engine.running;
+    R.engine.pause(Date.now());
+    updateRun(Date.now());
+    var opts = [];
+    if (R.engine.activeSeconds(Date.now()) >= 30) opts.push({ label: 'End and save to history', run: function () { finishRun(false); } });
+    opts.push({ label: 'End without saving', danger: true, run: function () { closeRun(); } });
+    actionSheet('End this workout?', opts, function () {
+      if (wasRunning && S.run) { S.run.engine.resume(Date.now()); updateRun(Date.now()); }
+    });
+  };
+
+  function finishRun(complete) {
+    var R = S.run;
+    if (!R || R.saved) return;
+    clearInterval(loopTimer);
+    var now = Date.now();
+    R.engine.pause(now);
+    var entry = {
+      id: 'w' + now.toString(36) + Math.random().toString(36).slice(2, 6),
+      at: R.startedAt,
+      seconds: R.engine.activeSeconds(now),
+      workout: R.workout,
+      name: '',
+      complete: complete
+    };
+    S.history.push(entry);
+    saveHistory();
+    R.saved = entry;
+    IT.Awake.release();
+    if (complete) cue('done');
+    fullEl.innerHTML =
+      '<div class="it-full c-done" role="region" aria-label="Workout complete">' +
+        '<div class="it-run-mid">' +
+          '<div class="it-run-phase">' + (complete ? 'Workout complete' : 'Workout ended') + '</div>' +
+          '<div class="it-run-clock num" style="font-size:clamp(80px,26vw,140px)">' + clock(entry.seconds) + '</div>' +
+          '<div class="it-run-round">' + plural(R.workout.rounds, 'round', 'rounds') + ' · ' + plural(R.workout.exercises, 'exercise', 'exercises') + ' · saved to history</div>' +
+          '<div class="it-done-actions">' +
+            '<button class="it-btn light" data-action="name-last">Name this workout</button>' +
+            '<button class="it-btn ghost" data-action="close-run">Done</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+  actions['name-last'] = function () {
+    var R = S.run;
+    if (!R || !R.saved) return;
+    nameWorkout(R.saved, function () { toast('Saved as "' + (R.saved.name || 'untitled') + '"'); });
+  };
+  function closeRun() {
+    clearInterval(loopTimer);
+    S.run = null;
+    IT.Awake.release();
+    fullEl.hidden = true;
+    fullEl.innerHTML = '';
+    render();
+  }
+  actions['close-run'] = closeRun;
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden' && S.run && !S.run.saved && S.settings.pauseOnLeave) {
+      S.run.engine.pause(Date.now());
+    }
+    if (document.visibilityState === 'visible' && S.run) runLoop();
+  });
+
+  /* ---------- boot ---------- */
+  function onClick(ev) {
+    var el = ev.target.closest('[data-action]');
+    if (!el || !root.contains(el)) return;
+    var fn = actions[el.getAttribute('data-action')];
+    if (fn) fn(el, ev);
+  }
+  function onInput(ev) {
+    var el = ev.target;
+    if (el.getAttribute('data-input') === 'volume') {
+      S.settings.volume = (+el.value) / 100;
+      IT.Sound.setVolume(S.settings.volume);
+      var lbl = root.querySelector('#it-volume-val');
+      if (lbl) lbl.textContent = el.value + '%';
+      saveSettings();
+    }
+  }
+
+  IT.boot = function (mount) {
+    root = mount;
+    root.innerHTML = '<div class="it-screen" id="it-main"></div><div id="it-full" hidden></div><div id="it-layer" hidden></div>';
+    mainEl = root.querySelector('#it-main');
+    fullEl = root.querySelector('#it-full');
+    layerEl = root.querySelector('#it-layer');
+    root.addEventListener('click', onClick);
+    root.addEventListener('input', onInput);
+    root.addEventListener('submit', onDialogSubmit);
+    root.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !layerEl.hidden) actions['close-layer']();
+    });
+    document.documentElement.classList.add('itimer-lock');
+    render();
+  };
+})(window.IT = window.IT || {});
+
+/* Entry point. Mounts the app on <div id="itimer">, moving it to <body> so
+   no Squarespace wrapper (transforms, overflow) can clip the full-screen app. */
+(function () {
+  'use strict';
+  function go() {
+    var m = document.getElementById('itimer');
+    if (!m) { m = document.createElement('div'); m.id = 'itimer'; }
+    if (m.parentNode !== document.body) document.body.appendChild(m);
+    window.IT.boot(m);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go);
+  else go();
+})();
+</script>
+</body>
+</html>
