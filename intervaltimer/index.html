@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Interval Timer</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#f03e5e">
+<meta name="theme-color" content="#0e94b8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Intervals">
@@ -112,24 +112,33 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
 #itimer .it-hero {
   position: relative; flex: none;
   background: linear-gradient(150deg, var(--brand-a) 0%, var(--brand-b) 55%, var(--brand-c) 100%);
-  color: #fff; padding-bottom: 104px;
+  color: #fff; padding-bottom: 136px;
 }
 #itimer .it-total { text-align: center; padding: 10px 16px 0; }
 #itimer .it-total-label { font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.85; }
 #itimer .it-total-time { font-size: clamp(72px, 24vw, 112px); font-weight: 700; line-height: 1; letter-spacing: -0.02em; margin-top: 4px; }
 #itimer .it-total-sub { font-size: 15px; opacity: 0.9; margin-top: 8px; }
+/* White panel whose top edge dips into a rounded notch that cradles the play button. */
 #itimer .it-sheet {
-  position: relative; background: var(--bg); margin-top: -34px; border-radius: 30px 30px 0 0;
-  padding: 58px max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 24px) max(16px, env(safe-area-inset-left, 0px));
-  display: flex; flex-direction: column; gap: 10px; flex: 1;
+  position: relative; margin-top: -72px; flex: 1;
+  display: flex; flex-direction: column;
 }
-#itimer .it-sheet-inner { width: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+#itimer .it-sheet-top { display: flex; height: 72px; flex: none; }
+#itimer .it-sheet-top span { flex: 1; background: var(--bg); }
+#itimer .it-sheet-top span:first-child { border-top-left-radius: 30px; margin-right: -1px; }
+#itimer .it-sheet-top span:last-child { border-top-right-radius: 30px; margin-left: -1px; }
+#itimer .it-sheet-top svg { fill: var(--bg); width: 240px; height: 72px; }
+#itimer .it-sheet-inner {
+  width: 100%; flex: 1; background: var(--bg); display: flex; flex-direction: column; gap: 10px; margin-top: -1px;
+  padding: 6px max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 24px) max(16px, env(safe-area-inset-left, 0px));
+}
+#itimer .it-sheet-inner > * { width: 100%; max-width: 560px; margin-left: auto; margin-right: auto; }
 #itimer .it-play {
-  position: absolute; left: 50%; top: -56px; transform: translateX(-50%);
+  position: absolute; left: 50%; top: -52px; transform: translateX(-50%);
   width: 104px; height: 104px; border-radius: 50%;
   background: #fff; color: var(--accent);
   display: grid; place-items: center;
-  box-shadow: 0 0 0 9px var(--bg), 0 10px 28px color-mix(in srgb, var(--brand-c) 38%, transparent);
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--brand-c) 40%, transparent);
   transition: transform 0.15s ease;
 }
 #itimer .it-play:active { transform: translateX(-50%) scale(0.94); }
@@ -583,7 +592,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
      Web Audio only. No <audio>/<video> media elements, because those take over
      the phone's audio and pause Spotify/Apple Music. On iOS 17+ we also ask for
      the "ambient" audio session, which mixes with music instead of stopping it. */
-  var ctx = null, out = null, volume = 1, louder = false, sessionTimer = null;
+  var ctx = null, out = null, volume = 1, louder = false;
 
   function setSession(type) {
     try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) { /* unsupported */ }
@@ -593,7 +602,8 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
      to the background, and sometimes it never comes back on its own, or
      reports "running" but stays silent. So: try to resume on return, and on
      the first tap after any trip to the background, build a fresh context. */
-  var stale = false, everUnlocked = false;
+  var stale = false, everUnlocked = false, suspendedByUs = false, idleTimer = null;
+  var BOOST = 1.2;   // 100% on the slider = 20% louder than the first version
 
   function createCtx() {
     var AC = window.AudioContext || window.webkitAudioContext;
@@ -602,15 +612,23 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     setSession('ambient');
     ctx = new AC();
     out = ctx.createGain();
-    out.gain.value = volume;
-    out.connect(ctx.destination);
+    out.gain.value = volume * BOOST;
+    /* Limiter so the louder beeps (and overlapping tones) never distort. */
+    var lim = ctx.createDynamicsCompressor();
+    lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20;
+    lim.attack.value = 0.002; lim.release.value = 0.12;
+    out.connect(lim); lim.connect(ctx.destination);
+    suspendedByUs = false;
     return ctx;
   }
 
   function ensureCtx() {
     if (!ctx || ctx.state === 'closed') createCtx();
     if (!ctx) return null;
-    if (ctx.state !== 'running') { try { var p = ctx.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) { /* ignore */ } }
+    if (ctx.state !== 'running') {
+      suspendedByUs = false;
+      try { var p = ctx.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) { /* ignore */ }
+    }
     return ctx;
   }
 
@@ -622,7 +640,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
   /* Any tap after coming back re-arms audio (must run inside the gesture). */
   function onGesture() {
     if (!everUnlocked) return;
-    if (stale || !ctx || ctx.state !== 'running') {
+    if (stale || !ctx || (ctx.state !== 'running' && !suspendedByUs)) {
       stale = false;
       var c = createCtx();
       if (c) { if (c.state !== 'running') { try { c.resume(); } catch (e) { /* ignore */ } } playSilence(c); }
@@ -640,13 +658,11 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
   window.addEventListener('pageshow', onVisible);
   window.addEventListener('focus', onVisible);
 
-  function tone(freq, dur, when, gain, type) {
-    var c = ensureCtx();
-    if (!c) return;
-    var t = c.currentTime + (when || 0);
+  function tone(c, freq, dur, when, gain) {
+    var t = c.currentTime + 0.02 + (when || 0);
     var o = c.createOscillator();
     var g = c.createGain();
-    o.type = type || 'sine';
+    o.type = 'sine';
     o.frequency.setValueAtTime(freq, t);
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(gain || 0.7, t + 0.012);
@@ -655,14 +671,32 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     o.start(t); o.stop(t + dur + 0.05);
   }
 
-  function beforeCue() {
-    ensureCtx();
-    if (!louder) return;
-    /* EXPERIMENTAL: "transient" lets Safari duck the music under the cue,
-       then we return to "ambient". A native iOS build can do this properly. */
-    setSession('transient');
-    clearTimeout(sessionTimer);
-    sessionTimer = setTimeout(function () { setSession('ambient'); }, 1500);
+  /* Plays a cue. With "louder than my music" on, the audio session is
+     "transient": iPhone dims other apps only while this page's sound engine
+     is active. So we wake the engine for each cue and put it back to sleep
+     about a second after the last one, and the music comes straight back up. */
+  function cue(build) {
+    var c = ensureCtx();
+    if (!c) return;
+    clearTimeout(idleTimer);
+    setSession(louder ? 'transient' : 'ambient');
+    function go() {
+      build(c);
+      if (!louder) return;
+      idleTimer = setTimeout(function () {
+        if (ctx === c && c.state === 'running' && louder) {
+          suspendedByUs = true;
+          try { var p = c.suspend(); if (p && p.catch) p.catch(function () {}); } catch (e) { /* ignore */ }
+        }
+      }, 1200);
+    }
+    if (c.state === 'running') go();
+    else {
+      suspendedByUs = false;
+      var p;
+      try { p = c.resume(); } catch (e) { p = null; }
+      if (p && p.then) p.then(go, go); else go();
+    }
   }
 
   IT.Sound = {
@@ -676,38 +710,25 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
       playSilence(c);
     },
     /* true when sound can play right now without a tap */
-    needsTap: function () { return everUnlocked && (stale || !ctx || ctx.state !== 'running'); },
-    setVolume: function (v) { volume = v; if (out) out.gain.value = v; },
-    setLouder: function (on) { louder = !!on; if (!on) setSession('ambient'); },
-    countdown: function () { beforeCue(); tone(880, 0.14, 0, 0.55); },
+    needsTap: function () { return everUnlocked && (stale || !ctx || (ctx.state !== 'running' && !suspendedByUs)); },
+    setVolume: function (v) { volume = v; if (out) out.gain.value = v * BOOST; },
+    setLouder: function (on) {
+      louder = !!on;
+      clearTimeout(idleTimer);
+      setSession(louder ? 'transient' : 'ambient');
+      if (!louder && ctx && ctx.state !== 'running') ensureCtx();
+    },
+    countdown: function () { cue(function (c) { tone(c, 880, 0.14, 0, 0.55); }); },
     phase: function (kind) {
-      beforeCue();
-      if (kind === 'work') { tone(1175, 0.18, 0, 0.75); tone(1568, 0.4, 0.16, 0.75); }
-      else if (kind === 'rest') { tone(784, 0.18, 0, 0.7); tone(523, 0.45, 0.16, 0.7); }
-      else if (kind === 'roundReset') { tone(659, 0.16, 0, 0.6); tone(659, 0.16, 0.2, 0.6); tone(880, 0.35, 0.4, 0.6); }
-      else { tone(988, 0.3, 0, 0.6); }
+      cue(function (c) {
+        if (kind === 'work') { tone(c, 1175, 0.18, 0, 0.75); tone(c, 1568, 0.4, 0.16, 0.75); }
+        else if (kind === 'rest') { tone(c, 784, 0.18, 0, 0.7); tone(c, 523, 0.45, 0.16, 0.7); }
+        else if (kind === 'roundReset') { tone(c, 659, 0.16, 0, 0.6); tone(c, 659, 0.16, 0.2, 0.6); tone(c, 880, 0.35, 0.4, 0.6); }
+        else { tone(c, 988, 0.3, 0, 0.6); }
+      });
     },
     finish: function () {
-      beforeCue();
-      [523, 659, 784, 1047].forEach(function (f, i) { tone(f, i === 3 ? 0.7 : 0.2, i * 0.16, 0.7); });
-    }
-  };
-
-  /* ---------- Voice ----------
-     Uses the phone's built-in text-to-speech. Note: on iOS, speech may briefly
-     lower (duck) the music volume; beeps never do. */
-  IT.Voice = {
-    available: 'speechSynthesis' in window,
-    say: function (text, vol) {
-      if (!this.available || !text) return;
-      try {
-        window.speechSynthesis.cancel();
-        var u = new SpeechSynthesisUtterance(text);
-        u.lang = 'en-US';
-        u.rate = 1.05;
-        u.volume = vol == null ? 1 : vol;
-        window.speechSynthesis.speak(u);
-      } catch (e) { /* ignore */ }
+      cue(function (c) { [523, 659, 784, 1047].forEach(function (f, i) { tone(c, f, i === 3 ? 0.7 : 0.2, i * 0.16, 0.7); }); });
     }
   };
 
@@ -830,7 +851,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
 })(window.IT = window.IT || {});
 
 /* UI layer: screens, gestures and wiring. Talks to the core (Plan, Engine,
-   Stats) and to the platform adapters (Store, Sound, Voice, Awake, Haptics,
+   Stats) and to the platform adapters (Store, Sound, Awake, Haptics,
    Files); never to browser audio/storage APIs directly. */
 (function (IT) {
   'use strict';
@@ -838,14 +859,13 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
   var clock = Stats.clock;
 
   var DEFAULT_SETTINGS = {
-    palette: 'sunset',   // 'sunset' | 'ocean' | 'midnight'
+    palette: 'ocean',    // 'ocean' | 'sunset' | 'midnight'
     mode: 'auto',        // 'auto' (follow phone) | 'light' | 'dark'
     warmup: 10,          // seconds of "get ready" before the first work
-    guide: 'beeps',      // 'voice' | 'beeps' | 'muted'
+    guide: 'beeps',      // 'beeps' | 'muted'
     volume: 1,
     louder: false,       // experimental: duck music under cues
     vibrate: true,
-    speakNames: true,
     pauseOnLeave: false
   };
 
@@ -857,13 +877,13 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     roundReset: { label: 'Round reset', icon: 'reset',  cls: 'c-reset',  time: true, min: 0, max: 300, step: 5, major: 30 }
   };
   var PALETTES = [
-    { id: 'sunset',   name: 'Sunset',   grad: ['#ff7b47', '#f03e5e', '#df1c6a'], dots: ['#7d8799', '#5868ee', '#f2b630'], meta: '#f03e5e' },
     { id: 'ocean',    name: 'Ocean',    grad: ['#22c3d6', '#0e94b8', '#1667a8'], dots: ['#6b7d93', '#7c5cf0', '#f5a524'], meta: '#0e94b8' },
+    { id: 'sunset',   name: 'Sunset',   grad: ['#ff7b47', '#f03e5e', '#df1c6a'], dots: ['#7d8799', '#5868ee', '#f2b630'], meta: '#f03e5e' },
     { id: 'midnight', name: 'Midnight', grad: ['#3b3f8f', '#2b2d6e', '#191a45'], dots: ['#7a809a', '#2fa7e0', '#e9b949'], meta: '#2b2d6e' }
   ];
   function applyPalette() {
     var p = PALETTES.filter(function (x) { return x.id === S.settings.palette; })[0] || PALETTES[0];
-    if (p.id === 'sunset') root.removeAttribute('data-palette'); else root.setAttribute('data-palette', p.id);
+    root.setAttribute('data-palette', p.id);
     if (S.settings.mode === 'light' || S.settings.mode === 'dark') root.setAttribute('data-mode', S.settings.mode);
     else root.removeAttribute('data-mode');
     var m = document.querySelector('meta[name="theme-color"]');
@@ -887,6 +907,8 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     run: null
   };
   if (!Array.isArray(S.history)) S.history = [];
+  if (S.settings.guide !== 'muted') S.settings.guide = 'beeps';   // the old Voice option was removed
+  delete S.settings.speakNames;
 
   var root, mainEl, fullEl, layerEl, actions = {};
 
@@ -1037,6 +1059,8 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
         '<div class="it-total-sub">' + plural(w.rounds, 'round', 'rounds') + ' · ' + plural(w.exercises, 'exercise', 'exercises') + (warm ? ' · ' + warm + 's warm-up' : '') + '</div></div>' +
       '</div>' +
       '<div class="it-sheet">' +
+        '<div class="it-sheet-top" aria-hidden="true"><span></span>' +
+          '<svg viewBox="0 0 240 72" width="240" height="72"><path d="M0 0 H40.00 A18 18 0 0 1 57.56 14.05 A64 64 0 0 0 182.44 14.05 A18 18 0 0 1 200.00 0 H240 V72 H0 Z"/></svg><span></span></div>' +
         '<button class="it-play" data-action="start" aria-label="Start workout">' + icon('play', 50) + '</button>' +
         '<div class="it-sheet-inner">' +
           '<button class="it-row it-row--load" data-action="load-previous">' + '<span class="it-row-icon">' + icon('calendar', 26) + '</span>' +
@@ -1085,7 +1109,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
 
   function viewSettings() {
     var s = S.settings;
-    var awake = IT.Awake.supported === 'native' ? 'Your browser supports keeping the screen on.' : 'Your browser has no screen-on support, so a fallback is used. Update iOS if the screen still dims.';
+    var awake = IT.Awake.supported === 'native' ? 'Your browser supports keeping the screen on while a workout is in progress.' : 'Your browser has no screen-on support, so a fallback is used. Update iOS if the screen still dims.';
     return pageHead('Settings') +
       '<div class="it-pagebody">' +
         '<h2 class="it-section">Color theme</h2>' +
@@ -1096,12 +1120,11 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
         }).join('') + '</div>' +
         '<h2 class="it-section">Light or dark</h2>' + seg('mode', [['auto', 'Match phone'], ['light', 'Light'], ['dark', 'Dark']], s.mode) +
         '<h2 class="it-section">Warm-up time</h2>' + seg('warmup', [[0, '0s'], [10, '10s'], [30, '30s'], [60, '60s']], s.warmup) +
-        '<h2 class="it-section">Workout audio guide</h2>' + seg('guide', [['voice', 'Voice'], ['beeps', 'Beeps'], ['muted', 'Muted']], s.guide) +
+        '<h2 class="it-section">Workout audio guide</h2>' + seg('guide', [['beeps', 'Beeps'], ['muted', 'Muted']], s.guide) +
         '<h2 class="it-section" style="display:flex;justify-content:space-between"><label for="it-volume">Audio guide volume</label><span class="num" id="it-volume-val">' + Math.round(s.volume * 100) + '%</span></h2>' +
         '<div class="it-range-row"><input id="it-volume" type="range" min="0" max="100" step="5" value="' + Math.round(s.volume * 100) + '" data-input="volume"></div>' +
         '<button class="it-btn plain" data-action="test-sound">Play test sounds</button>' +
         '<div class="it-group">' +
-          toggle('speakNames', 'Speak name of exercise', 'Says the exercise name when work starts') +
           toggle('vibrate', 'Vibration', IT.Haptics.supported ? 'Buzz at each change' : 'Not supported by this browser (iPhone needs the app version)') +
           toggle('pauseOnLeave', 'Pause workout when I leave the app', null) +
           toggle('louder', 'Play sounds louder than my music', 'Experimental. Off means your music keeps playing at full volume.') +
@@ -1158,7 +1181,6 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     IT.Sound.countdown();
     setTimeout(function () { IT.Sound.phase('work'); }, 500);
     setTimeout(function () { IT.Sound.phase('rest'); }, 1400);
-    if (S.settings.guide === 'voice') setTimeout(function () { IT.Voice.say('Work', S.settings.volume); }, 2300);
   };
   actions.palette = function (el) {
     S.settings.palette = el.getAttribute('data-val');
@@ -1190,7 +1212,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
   function findHistory(id) { return S.history.filter(function (h) { return h.id === id; })[0]; }
   function nameWorkout(h, after) {
     dialog(h.name ? 'Rename workout' : 'Name this workout',
-      '<input class="it-input" id="it-name" name="name" maxlength="60" placeholder="e.g. Farmers carry 15" value="' + esc(h.name || '') + '" autocomplete="off">',
+      '<input class="it-input" id="it-name" name="name" maxlength="60" placeholder="e.g. Kettlebell swings" value="' + esc(h.name || '') + '" autocomplete="off">',
       'Save', function (form) {
         h.name = form.elements.name.value.trim().slice(0, 60);
         saveHistory();
@@ -1386,33 +1408,21 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
 
   /* ---------- running workout ---------- */
   var loopTimer = null;
-  function cue(kind, step, w) {
+  function cue(kind) {
     var g = S.settings.guide;
     if (kind === 'done') {
       if (g !== 'muted') IT.Sound.finish();
-      if (g === 'voice') setTimeout(function () { IT.Voice.say('Workout complete', S.settings.volume); }, 700);
       haptic([200, 100, 200, 100, 400]);
       return;
     }
     haptic(kind === 'work' ? [120, 60, 120] : 300);
-    if (g === 'muted') return;
-    IT.Sound.phase(kind);
-    var name = kind === 'work' ? Plan.exerciseName(w, step.exercise) : '';
-    var say = '';
-    if (g === 'voice') say = PHASES[kind].say + (S.settings.speakNames && name ? '. ' + name : '');
-    else if (S.settings.speakNames && name) say = name;
-    if (kind === 'warmup' && g === 'voice' && S.settings.speakNames) {
-      var firstName = Plan.exerciseName(w, 1);
-      if (firstName) say += '. First up, ' + firstName;
-    }
-    if (say) setTimeout(function () { IT.Voice.say(say, S.settings.volume); }, 550);
+    if (g !== 'muted') IT.Sound.phase(kind);
   }
 
   actions.start = function () {
     IT.Sound.unlock();                       // must happen inside the tap
     IT.Sound.setVolume(S.settings.volume);
     IT.Sound.setLouder(S.settings.louder);
-    if (S.settings.guide === 'voice' || S.settings.speakNames) IT.Voice.say(' ', 0); // unlock speech on iOS
     IT.Awake.acquire();
     var w = Plan.normalize(S.workout);
     var steps = Plan.build(w, S.settings.warmup);
@@ -1445,9 +1455,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
           '<button class="it-sound-banner" id="it-run-sound" data-action="sound-on" hidden>Tap here to turn sound back on</button>' +
           '<div class="it-run-next" id="it-run-next"></div>' +
           '<div class="it-run-controls">' +
-            '<button class="it-ctl" data-action="run-back" aria-label="Restart interval">' + icon('back', 26) + '</button>' +
             '<button class="it-ctl main" data-action="run-toggle" id="it-run-toggle" aria-label="Pause">' + icon('pause', 40) + '</button>' +
-            '<button class="it-ctl" data-action="run-skip" aria-label="Skip interval">' + icon('skip', 26) + '</button>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -1531,20 +1539,6 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     IT.Sound.unlock();
     if (R.engine.running) R.engine.pause(now); else R.engine.resume(now);
     haptic(20);
-    updateRun(now);
-  };
-  actions['run-skip'] = function () {
-    var R = S.run;
-    if (!R) return;
-    var now = Date.now();
-    handleEvents(R.engine.skip(now), now);
-    if (S.run && !S.run.saved) updateRun(now);
-  };
-  actions['run-back'] = function () {
-    var R = S.run;
-    if (!R) return;
-    var now = Date.now();
-    handleEvents(R.engine.back(now), now);
     updateRun(now);
   };
   actions.stop = function () {
