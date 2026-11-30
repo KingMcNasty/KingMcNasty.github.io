@@ -9,9 +9,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Intervals">
+<!-- Icons for this page only (files sit next to index.html in the intervaltimer folder) -->
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 <body style="margin:0">
-<!-- Interval Timer 2026-11-29. Self-contained: no external files. -->
+<!-- Interval Timer 2026-11-30. Self-contained: no external files. -->
 <style>
 /* Layout: one full-screen phone app. Brand gradient hero over a sheet of
    colour-coded setting rows; editors and the running timer take over the
@@ -28,6 +32,8 @@
   --brand-a: #ff7b47;
   --brand-b: #f03e5e;
   --brand-c: #df1c6a;
+  --accent: #f03e5e;
+  --reset-text: #c98a00;
   --bg: #ffffff;
   --surface: #f4f5f8;
   --ink: #1b2030;
@@ -39,15 +45,31 @@
   --radius: 18px;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) #itimer {
+  :root:not([data-theme="light"]) #itimer:not([data-mode="light"]) {
     --bg: #0e1015; --surface: #181b23; --ink: #eef0f5; --muted: #9aa1b3;
     --line: #272b36; --sheet: #1b1e27; --scrim: rgba(0, 0, 0, 0.6); color-scheme: dark;
   }
 }
-:root[data-theme="dark"] #itimer {
+:root[data-theme="dark"] #itimer:not([data-mode="light"]),
+#itimer[data-mode="dark"] {
   --bg: #0e1015; --surface: #181b23; --ink: #eef0f5; --muted: #9aa1b3;
   --line: #272b36; --sheet: #1b1e27; --scrim: rgba(0, 0, 0, 0.6); color-scheme: dark;
 }
+
+/* Colour themes. Work (green) and rest (red) never change; everything else does. */
+#itimer[data-palette="ocean"] {
+  --brand-a: #22c3d6; --brand-b: #0e94b8; --brand-c: #1667a8; --accent: #0b8fb3;
+  --ex: #6b7d93; --rounds: #7c5cf0; --reset: #f5a524; --reset-text: #c27c00; --warmup: #1f5f7a;
+}
+#itimer[data-palette="midnight"] {
+  --brand-a: #3b3f8f; --brand-b: #2b2d6e; --brand-c: #191a45; --accent: #5b5ff0;
+  --ex: #7a809a; --rounds: #2fa7e0; --reset: #e9b949; --reset-text: #b8860b; --warmup: #3a3d63;
+}
+#itimer .it-palettes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+#itimer .it-palette { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 6px; border-radius: 16px; border: 2px solid var(--line); font-size: 15px; font-weight: 600; color: var(--muted); }
+#itimer .it-palette[aria-pressed="true"] { border-color: var(--accent); color: var(--ink); }
+#itimer .it-swatch { width: 100%; max-width: 92px; height: 44px; border-radius: 12px; position: relative; overflow: hidden; }
+#itimer .it-swatch i { position: absolute; bottom: 6px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; }
 
 html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 100%; overscroll-behavior: none; }
 
@@ -105,9 +127,9 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
 #itimer .it-play {
   position: absolute; left: 50%; top: -56px; transform: translateX(-50%);
   width: 104px; height: 104px; border-radius: 50%;
-  background: #fff; color: var(--brand-b);
+  background: #fff; color: var(--accent);
   display: grid; place-items: center;
-  box-shadow: 0 0 0 9px var(--bg), 0 10px 28px rgba(223, 28, 106, 0.35);
+  box-shadow: 0 0 0 9px var(--bg), 0 10px 28px color-mix(in srgb, var(--brand-c) 38%, transparent);
   transition: transform 0.15s ease;
 }
 #itimer .it-play:active { transform: translateX(-50%) scale(0.94); }
@@ -127,7 +149,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
 #itimer .c-rest { --c: var(--rest); }
 #itimer .c-ex { --c: var(--ex); }
 #itimer .c-rounds { --c: var(--rounds); }
-#itimer .c-reset { --c: var(--reset); --c-ink: #c98a00; }
+#itimer .c-reset { --c: var(--reset); --c-ink: var(--reset-text); }
 #itimer .it-note { font-size: 13px; color: var(--muted); text-align: center; padding: 6px 8px 0; }
 
 /* ---------- Full-colour screens (editor + running) ---------- */
@@ -182,6 +204,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
 #itimer .it-run-clock { font-size: clamp(96px, 34vw, 190px); font-weight: 700; line-height: 1; letter-spacing: -0.03em; }
 #itimer .it-run-round { font-size: 18px; font-weight: 600; opacity: 0.9; }
 #itimer .it-run-next { font-size: 17px; font-weight: 600; opacity: 0.85; text-align: center; margin-bottom: 18px; }
+#itimer .it-sound-banner { display: block; width: 100%; max-width: 420px; margin: 0 auto 14px; min-height: 52px; border-radius: 16px; background: #fff; color: var(--ink); font-weight: 700; font-size: 17px; text-align: center; padding: 12px 16px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); animation: it-rise 0.22s ease; }
 #itimer .it-run-controls { display: flex; align-items: center; justify-content: center; gap: 28px; }
 #itimer .it-ctl { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--on, #fff) 20%, transparent); color: var(--on, #fff); }
 #itimer .it-ctl.main { width: 92px; height: 92px; background: #fff; color: var(--c); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); }
@@ -192,7 +215,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
 #itimer .it-btn { min-height: 52px; border-radius: 16px; font-weight: 700; font-size: 17px; text-align: center; padding: 12px 18px; }
 #itimer .it-btn.light { background: #fff; color: var(--ink); }
 #itimer .it-btn.ghost { background: rgba(255, 255, 255, 0.2); color: #fff; }
-#itimer .it-btn.brand { background: var(--brand-b); color: #fff; }
+#itimer .it-btn.brand { background: var(--accent); color: #fff; }
 #itimer .it-btn.plain { background: var(--surface); color: var(--ink); }
 #itimer .it-btn.danger { background: color-mix(in srgb, var(--rest) 14%, var(--bg)); color: var(--rest); }
 
@@ -202,7 +225,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
 #itimer .it-card-date { flex: 1; min-width: 0; }
 #itimer .it-card-date b { display: block; font-size: 18px; }
 #itimer .it-card-date span { display: block; font-size: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#itimer .it-card-dur { font-size: 26px; font-weight: 700; color: var(--brand-b); }
+#itimer .it-card-dur { font-size: 26px; font-weight: 700; color: var(--accent); }
 #itimer .it-card-dur small { font-size: 14px; color: var(--muted); font-weight: 500; margin: 0 4px 0 2px; }
 #itimer .it-card-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 12px 18px 16px; background: var(--surface); border-top: 1px solid var(--line); }
 #itimer .it-card-grid div { font-size: 12px; color: var(--muted); min-width: 0; }
@@ -215,7 +238,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
 #itimer .it-seg { display: flex; border: 1.5px solid var(--line); border-radius: 14px; overflow: hidden; }
 #itimer .it-seg button { flex: 1; min-height: 44px; text-align: center; color: var(--muted); font-size: 16px; border-left: 1.5px solid var(--line); }
 #itimer .it-seg button:first-child { border-left: 0; }
-#itimer .it-seg button[aria-pressed="true"] { background: var(--brand-b); color: #fff; font-weight: 600; }
+#itimer .it-seg button[aria-pressed="true"] { background: var(--accent); color: #fff; font-weight: 600; }
 #itimer .it-setting { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 6px 0; border-bottom: 1px solid var(--line); }
 #itimer .it-setting:last-child { border-bottom: 0; }
 #itimer .it-setting-text { flex: 1; min-width: 0; }
@@ -223,12 +246,12 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
 #itimer .it-setting-text span { display: block; font-size: 14px; color: var(--muted); }
 #itimer .it-switch { position: relative; width: 56px; height: 34px; border-radius: 17px; background: var(--line); transition: background 0.2s; flex: none; }
 #itimer .it-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 28px; height: 28px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2); transition: transform 0.2s; }
-#itimer .it-switch[aria-checked="true"] { background: var(--brand-b); }
+#itimer .it-switch[aria-checked="true"] { background: var(--accent); }
 #itimer .it-switch[aria-checked="true"]::after { transform: translateX(22px); }
 #itimer .it-range-row { display: flex; align-items: center; gap: 14px; }
-#itimer input[type="range"] { flex: 1; accent-color: var(--brand-b); height: 34px; }
+#itimer input[type="range"] { flex: 1; accent-color: var(--accent); height: 34px; }
 #itimer .it-group { background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 4px 16px; }
-#itimer .it-link { color: var(--brand-b); font-weight: 600; font-size: 15px; }
+#itimer .it-link { color: var(--accent); font-weight: 600; font-size: 15px; }
 
 #itimer .it-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 18px; }
 #itimer .it-stat { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; min-width: 0; }
@@ -250,8 +273,8 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
 #itimer .it-drawer nav { display: flex; flex-direction: column; padding: 16px 0; }
 #itimer .it-nav { display: flex; align-items: center; gap: 18px; min-height: 60px; padding: 0 24px 0 max(24px, env(safe-area-inset-left, 0px)); font-size: 19px; font-weight: 600; color: var(--ink); }
 #itimer .it-nav svg { color: var(--muted); }
-#itimer .it-nav[aria-current="page"] { color: var(--brand-b); background: linear-gradient(90deg, color-mix(in srgb, var(--brand-b) 12%, var(--bg)), var(--bg)); }
-#itimer .it-nav[aria-current="page"] svg { color: var(--brand-b); }
+#itimer .it-nav[aria-current="page"] { color: var(--accent); background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 12%, var(--bg)), var(--bg)); }
+#itimer .it-nav[aria-current="page"] svg { color: var(--accent); }
 #itimer .it-drawer-foot { margin-top: auto; padding: 16px 24px calc(env(safe-area-inset-bottom, 0px) + 20px); font-size: 13px; color: var(--muted); }
 
 #itimer .it-sheetwrap { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; }
@@ -262,7 +285,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
 }
 #itimer .it-actions-group { background: var(--sheet); border-radius: 16px; overflow: hidden; }
 #itimer .it-actions-title { padding: 14px 16px; text-align: center; font-size: 14px; color: var(--muted); border-bottom: 1px solid var(--line); }
-#itimer .it-action { display: block; width: 100%; min-height: 56px; text-align: center; font-size: 19px; color: var(--brand-b); border-bottom: 1px solid var(--line); }
+#itimer .it-action { display: block; width: 100%; min-height: 56px; text-align: center; font-size: 19px; color: var(--accent); border-bottom: 1px solid var(--line); }
 #itimer .it-action:last-child { border-bottom: 0; }
 #itimer .it-action.cancel { font-weight: 700; }
 #itimer .it-action.danger { color: var(--rest); }
@@ -279,7 +302,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
   width: 100%; min-height: 50px; border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 14px;
   background: var(--surface); color: var(--ink); font-size: 18px; -webkit-appearance: none; appearance: none;
 }
-#itimer .it-input:focus { outline: none; border-color: var(--brand-b); }
+#itimer .it-input:focus { outline: none; border-color: var(--accent); }
 #itimer .it-timefields { display: flex; align-items: center; gap: 8px; font-size: 34px; font-weight: 700; justify-content: center; }
 #itimer .it-timefields .it-input { width: 110px; font-size: 34px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
 #itimer .it-timefields span.lbl { display: block; font-size: 12px; font-weight: 600; color: var(--muted); text-align: center; }
@@ -566,19 +589,56 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) { /* unsupported */ }
   }
 
-  function ensureCtx() {
-    if (!ctx) {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      setSession('ambient');
-      ctx = new AC();
-      out = ctx.createGain();
-      out.gain.value = volume;
-      out.connect(ctx.destination);
-    }
-    if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) { /* ignore */ } }
+  /* iOS moves the context to "interrupted" (or "suspended") when Safari goes
+     to the background, and sometimes it never comes back on its own, or
+     reports "running" but stays silent. So: try to resume on return, and on
+     the first tap after any trip to the background, build a fresh context. */
+  var stale = false, everUnlocked = false;
+
+  function createCtx() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (ctx) { try { ctx.close(); } catch (e) { /* ignore */ } }
+    setSession('ambient');
+    ctx = new AC();
+    out = ctx.createGain();
+    out.gain.value = volume;
+    out.connect(ctx.destination);
     return ctx;
   }
+
+  function ensureCtx() {
+    if (!ctx || ctx.state === 'closed') createCtx();
+    if (!ctx) return null;
+    if (ctx.state !== 'running') { try { var p = ctx.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) { /* ignore */ } }
+    return ctx;
+  }
+
+  function playSilence(c) {
+    var b = c.createBuffer(1, 1, 22050), s = c.createBufferSource();
+    s.buffer = b; s.connect(out); s.start(0);
+  }
+
+  /* Any tap after coming back re-arms audio (must run inside the gesture). */
+  function onGesture() {
+    if (!everUnlocked) return;
+    if (stale || !ctx || ctx.state !== 'running') {
+      stale = false;
+      var c = createCtx();
+      if (c) { if (c.state !== 'running') { try { c.resume(); } catch (e) { /* ignore */ } } playSilence(c); }
+    }
+  }
+  ['touchend', 'pointerup', 'click', 'keydown'].forEach(function (t) {
+    document.addEventListener(t, onGesture, true);
+  });
+  function onHidden() { if (everUnlocked) stale = true; }
+  function onVisible() { if (ctx) ensureCtx(); }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') onHidden(); else onVisible();
+  });
+  window.addEventListener('pagehide', onHidden);
+  window.addEventListener('pageshow', onVisible);
+  window.addEventListener('focus', onVisible);
 
   function tone(freq, dur, when, gain, type) {
     var c = ensureCtx();
@@ -608,11 +668,15 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
   IT.Sound = {
     /* Must be called from a tap (iOS only allows audio after a user gesture). */
     unlock: function () {
-      var c = ensureCtx();
+      everUnlocked = true;
+      var c = (stale || (ctx && ctx.state !== 'running')) ? createCtx() : ensureCtx();
+      stale = false;
       if (!c) return;
-      var b = c.createBuffer(1, 1, 22050), s = c.createBufferSource();
-      s.buffer = b; s.connect(out); s.start(0);
+      if (c.state !== 'running') { try { c.resume(); } catch (e) { /* ignore */ } }
+      playSilence(c);
     },
+    /* true when sound can play right now without a tap */
+    needsTap: function () { return everUnlocked && (stale || !ctx || ctx.state !== 'running'); },
     setVolume: function (v) { volume = v; if (out) out.gain.value = v; },
     setLouder: function (on) { louder = !!on; if (!on) setSession('ambient'); },
     countdown: function () { beforeCue(); tone(880, 0.14, 0, 0.55); },
@@ -774,6 +838,8 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
   var clock = Stats.clock;
 
   var DEFAULT_SETTINGS = {
+    palette: 'sunset',   // 'sunset' | 'ocean' | 'midnight'
+    mode: 'auto',        // 'auto' (follow phone) | 'light' | 'dark'
     warmup: 10,          // seconds of "get ready" before the first work
     guide: 'beeps',      // 'voice' | 'beeps' | 'muted'
     volume: 1,
@@ -790,6 +856,19 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     rounds:     { label: 'Rounds',      icon: 'rounds', cls: 'c-rounds', min: 1, max: 50, step: 1, major: 5, suffix: '×' },
     roundReset: { label: 'Round reset', icon: 'reset',  cls: 'c-reset',  time: true, min: 0, max: 300, step: 5, major: 30 }
   };
+  var PALETTES = [
+    { id: 'sunset',   name: 'Sunset',   grad: ['#ff7b47', '#f03e5e', '#df1c6a'], dots: ['#7d8799', '#5868ee', '#f2b630'], meta: '#f03e5e' },
+    { id: 'ocean',    name: 'Ocean',    grad: ['#22c3d6', '#0e94b8', '#1667a8'], dots: ['#6b7d93', '#7c5cf0', '#f5a524'], meta: '#0e94b8' },
+    { id: 'midnight', name: 'Midnight', grad: ['#3b3f8f', '#2b2d6e', '#191a45'], dots: ['#7a809a', '#2fa7e0', '#e9b949'], meta: '#2b2d6e' }
+  ];
+  function applyPalette() {
+    var p = PALETTES.filter(function (x) { return x.id === S.settings.palette; })[0] || PALETTES[0];
+    if (p.id === 'sunset') root.removeAttribute('data-palette'); else root.setAttribute('data-palette', p.id);
+    if (S.settings.mode === 'light' || S.settings.mode === 'dark') root.setAttribute('data-mode', S.settings.mode);
+    else root.removeAttribute('data-mode');
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute('content', p.meta);
+  }
   var FIELD_ORDER = ['work', 'rest', 'exercises', 'rounds', 'roundReset'];
 
   var PHASES = {
@@ -1009,6 +1088,13 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     var awake = IT.Awake.supported === 'native' ? 'Your browser supports keeping the screen on.' : 'Your browser has no screen-on support, so a fallback is used. Update iOS if the screen still dims.';
     return pageHead('Settings') +
       '<div class="it-pagebody">' +
+        '<h2 class="it-section">Color theme</h2>' +
+        '<div class="it-palettes" role="group" aria-label="Color theme">' + PALETTES.map(function (p) {
+          return '<button class="it-palette" data-action="palette" data-val="' + p.id + '" aria-pressed="' + (s.palette === p.id) + '">' +
+            '<span class="it-swatch" style="background:linear-gradient(135deg,' + p.grad.join(',') + ')">' +
+            p.dots.map(function (d, i) { return '<i style="background:' + d + ';left:' + (8 + i * 16) + 'px"></i>'; }).join('') + '</span>' + p.name + '</button>';
+        }).join('') + '</div>' +
+        '<h2 class="it-section">Light or dark</h2>' + seg('mode', [['auto', 'Match phone'], ['light', 'Light'], ['dark', 'Dark']], s.mode) +
         '<h2 class="it-section">Warm-up time</h2>' + seg('warmup', [[0, '0s'], [10, '10s'], [30, '30s'], [60, '60s']], s.warmup) +
         '<h2 class="it-section">Workout audio guide</h2>' + seg('guide', [['voice', 'Voice'], ['beeps', 'Beeps'], ['muted', 'Muted']], s.guide) +
         '<h2 class="it-section" style="display:flex;justify-content:space-between"><label for="it-volume">Audio guide volume</label><span class="num" id="it-volume-val">' + Math.round(s.volume * 100) + '%</span></h2>' +
@@ -1056,6 +1142,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     var key = el.getAttribute('data-key'), val = el.getAttribute('data-val');
     S.settings[key] = key === 'warmup' ? +val : val;
     saveSettings();
+    if (key === 'mode') applyPalette();
     render();
   };
   actions.toggle = function (el) {
@@ -1073,6 +1160,12 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     setTimeout(function () { IT.Sound.phase('rest'); }, 1400);
     if (S.settings.guide === 'voice') setTimeout(function () { IT.Voice.say('Work', S.settings.volume); }, 2300);
   };
+  actions.palette = function (el) {
+    S.settings.palette = el.getAttribute('data-val');
+    saveSettings();
+    applyPalette();
+    render();
+  };
   actions['stats-range'] = function (el) { S.statsRange = el.getAttribute('data-val'); render(); };
   actions.erase = function () {
     actionSheet('Erase all workouts, history and settings on this device?', [{
@@ -1081,6 +1174,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
         S.workout = Plan.normalize(Plan.DEFAULT_WORKOUT);
         S.settings = Object.assign({}, DEFAULT_SETTINGS);
         S.history = [];
+        applyPalette();
         render();
         toast('All data erased');
       }
@@ -1348,6 +1442,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
           '<div class="it-run-round num" id="it-run-round"></div>' +
         '</div>' +
         '<div class="it-run-bottom">' +
+          '<button class="it-sound-banner" id="it-run-sound" data-action="sound-on" hidden>Tap here to turn sound back on</button>' +
           '<div class="it-run-next" id="it-run-next"></div>' +
           '<div class="it-run-controls">' +
             '<button class="it-ctl" data-action="run-back" aria-label="Restart interval">' + icon('back', 26) + '</button>' +
@@ -1517,11 +1612,25 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     if (document.visibilityState === 'hidden' && S.run && !S.run.saved && S.settings.pauseOnLeave) {
       S.run.engine.pause(Date.now());
     }
-    if (document.visibilityState === 'visible' && S.run) runLoop();
+    if (document.visibilityState === 'visible' && S.run) {
+      runLoop();
+      if (!S.run.saved && IT.Sound.needsTap()) showSoundBanner(true);
+    }
   });
+  /* After Safari has been in the background, iPhone only lets sound play
+     again after a tap, so ask for one. Any tap anywhere re-arms the audio. */
+  function showSoundBanner(on) {
+    var b = fullEl.querySelector('#it-run-sound');
+    if (b) b.hidden = !on;
+  }
+  actions['sound-on'] = function () {
+    IT.Sound.unlock();
+    showSoundBanner(false);
+  };
 
   /* ---------- boot ---------- */
   function onClick(ev) {
+    if (S.run && !S.run.saved && !IT.Sound.needsTap()) showSoundBanner(false);
     var el = ev.target.closest('[data-action]');
     if (!el || !root.contains(el)) return;
     var fn = actions[el.getAttribute('data-action')];
@@ -1551,6 +1660,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
       if (e.key === 'Escape' && !layerEl.hidden) actions['close-layer']();
     });
     document.documentElement.classList.add('itimer-lock');
+    applyPalette();
     render();
   };
 })(window.IT = window.IT || {});
