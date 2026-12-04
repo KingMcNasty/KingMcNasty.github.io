@@ -350,33 +350,34 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
 #itimer .it-run-label { font-size: 16px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.9; margin-top: 4px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #itimer .it-run-left { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 14px; font-size: 15px; font-weight: 600; opacity: 0.9; }
  
-/* ---------- Compact sizes for short screens (iPhone mini / SE, Safari bars) ---------- */
-@media (max-height: 760px) {
-  #itimer .it-bar { padding-top: calc(env(safe-area-inset-top, 0px) + 2px); padding-bottom: 0; }
-  #itimer .it-bar h1 { font-size: 18px; }
-  #itimer .it-total { padding-top: 10px; }
-  #itimer .it-total-label { font-size: 11px; }
-  #itimer .it-total-time { font-size: clamp(52px, 10vh, 72px); margin-top: 2px; }
-  #itimer .it-total-sub { font-size: 13px; margin-top: 4px; }
-  #itimer .it-hero { padding-bottom: 120px; }
-  #itimer .it-sheet { margin-top: -60px; }
-  #itimer .it-sheet-top { height: 60px; }
-  #itimer .it-sheet-top svg.lg { display: none; }
-  #itimer .it-sheet-top svg.sm { display: block; fill: var(--bg); width: 210px; height: 60px; }
-  #itimer .it-play { width: 84px; height: 84px; top: -42px; }
-  #itimer .it-play svg { width: 40px; height: 40px; }
-  #itimer .it-sheet-inner { gap: 7px; padding-top: 2px; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); }
-  #itimer .it-row { min-height: 50px; padding: 8px 16px; gap: 12px; }
-  #itimer .it-row--load { min-height: 42px; }
-  #itimer .it-row-icon svg { width: 24px; height: 24px; }
-  #itimer .it-row-label { font-size: 17px; }
-  #itimer .it-row--load .it-row-label { font-size: 15px; }
-  #itimer .it-row-value { font-size: 22px; }
-  #itimer .it-run-bars { margin-top: 8px; gap: 6px; }
-  #itimer .it-run-bar { min-height: 38px; padding: 6px 14px; font-size: 15px; }
-  #itimer .it-run-left { margin-top: 8px; }
-  #itimer .it-ctl.main { width: 70px; height: 70px; }
-}
+/* Compact sizes. The app adds .it-compact whenever the normal layout would not
+   fit the screen without scrolling (small phones, Safari's toolbars, or the
+   home-screen app where the status bar and home bar take space). */
+  #itimer.it-compact .it-bar { padding-top: calc(env(safe-area-inset-top, 0px) + 2px); padding-bottom: 0; }
+  #itimer.it-compact .it-bar h1 { font-size: 18px; }
+  #itimer.it-compact .it-total { padding-top: 10px; }
+  #itimer.it-compact .it-total-label { font-size: 11px; }
+  #itimer.it-compact .it-total-time { font-size: clamp(52px, 10vh, 72px); margin-top: 2px; }
+  #itimer.it-compact .it-total-sub { font-size: 13px; margin-top: 4px; }
+  #itimer.it-compact .it-hero { padding-bottom: 120px; }
+  #itimer.it-compact .it-sheet { margin-top: -60px; }
+  #itimer.it-compact .it-sheet-top { height: 60px; }
+  #itimer.it-compact .it-sheet-top svg.lg { display: none; }
+  #itimer.it-compact .it-sheet-top svg.sm { display: block; fill: var(--bg); width: 210px; height: 60px; }
+  #itimer.it-compact .it-play { width: 84px; height: 84px; top: -42px; }
+  #itimer.it-compact .it-play svg { width: 40px; height: 40px; }
+  #itimer.it-compact .it-sheet-inner { gap: 7px; padding-top: 2px; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); }
+  #itimer.it-compact .it-row { min-height: 50px; padding: 8px 16px; gap: 12px; }
+  #itimer.it-compact .it-row--load { min-height: 42px; }
+  #itimer.it-compact .it-row-icon svg { width: 24px; height: 24px; }
+  #itimer.it-compact .it-row-label { font-size: 17px; }
+  #itimer.it-compact .it-row--load .it-row-label { font-size: 15px; }
+  #itimer.it-compact .it-row-value { font-size: 22px; }
+  #itimer.it-compact .it-run-bars { margin-top: 8px; gap: 6px; }
+  #itimer.it-compact .it-run-bar { min-height: 38px; padding: 6px 14px; font-size: 15px; }
+  #itimer.it-compact .it-run-left { margin-top: 8px; }
+  #itimer.it-compact .it-ctl.main { width: 70px; height: 70px; }
+ 
 #itimer .it-run-top > .it-chip { justify-self: start; }
 #itimer .it-run-exname { font-size: 17px; font-weight: 600; opacity: 0.9; margin-top: 2px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #itimer .it-run-exname:empty { display: none; }
@@ -1262,7 +1263,19 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
   function render() {
     var v = S.view;
     mainEl.innerHTML = v === 'history' ? viewHistory() : v === 'settings' ? viewSettings() : v === 'stats' ? viewStats() : viewTimer();
+    if (v === 'timer') fitToScreen();
   }
+  /* Use the compact layout only when the full-size timer screen would need
+     scrolling on this screen. Measured, so it works in Safari and in the
+     home-screen app alike, whatever the bars and safe areas take. */
+  function fitToScreen() {
+    if (S.view !== 'timer' || !mainEl.querySelector('.it-hero')) return;
+    root.classList.remove('it-compact');
+    if (mainEl.scrollHeight > mainEl.clientHeight + 1) root.classList.add('it-compact');
+  }
+  var fitTimer;
+  window.addEventListener('resize', function () { clearTimeout(fitTimer); fitTimer = setTimeout(fitToScreen, 120); });
+  window.addEventListener('orientationchange', function () { setTimeout(fitToScreen, 300); });
  
   /* ---------- settings actions ---------- */
   actions.set = function (el) {
