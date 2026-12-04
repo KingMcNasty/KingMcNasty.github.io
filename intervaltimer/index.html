@@ -76,7 +76,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
  
 #itimer, #itimer * { box-sizing: border-box; }
 #itimer {
-  position: fixed; inset: 0; z-index: 2147483000;
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 2147483000;
   background: var(--bg); color: var(--ink);
   font-family: var(--font); font-size: 16px; line-height: 1.35;
   -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%;
@@ -355,24 +355,24 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
    home-screen app where the status bar and home bar take space). */
   #itimer.it-compact .it-bar { padding-top: calc(env(safe-area-inset-top, 0px) + 2px); padding-bottom: 0; }
   #itimer.it-compact .it-bar h1 { font-size: 18px; }
-  #itimer.it-compact .it-total { padding-top: 10px; }
+  #itimer.it-compact .it-total { padding-top: calc(10px * var(--k, 1)); }
   #itimer.it-compact .it-total-label { font-size: 11px; }
-  #itimer.it-compact .it-total-time { font-size: clamp(52px, 10vh, 72px); margin-top: 2px; }
+  #itimer.it-compact .it-total-time { font-size: calc(clamp(52px, 10vh, 72px) * var(--k, 1)); margin-top: 2px; }
   #itimer.it-compact .it-total-sub { font-size: 13px; margin-top: 4px; }
-  #itimer.it-compact .it-hero { padding-bottom: 120px; }
+  #itimer.it-compact .it-hero { padding-bottom: calc(60px + 60px * var(--k, 1)); }
   #itimer.it-compact .it-sheet { margin-top: -60px; }
   #itimer.it-compact .it-sheet-top { height: 60px; }
   #itimer.it-compact .it-sheet-top svg.lg { display: none; }
   #itimer.it-compact .it-sheet-top svg.sm { display: block; fill: var(--bg); width: 210px; height: 60px; }
   #itimer.it-compact .it-play { width: 84px; height: 84px; top: -42px; }
   #itimer.it-compact .it-play svg { width: 40px; height: 40px; }
-  #itimer.it-compact .it-sheet-inner { gap: 7px; padding-top: 2px; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); }
-  #itimer.it-compact .it-row { min-height: 50px; padding: 8px 16px; gap: 12px; }
-  #itimer.it-compact .it-row--load { min-height: 42px; }
+  #itimer.it-compact .it-sheet-inner { gap: calc(7px * var(--k, 1)); padding-top: 2px; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); }
+  #itimer.it-compact .it-row { min-height: calc(50px * var(--k, 1)); padding: calc(8px * var(--k, 1)) 16px; gap: 12px; }
+  #itimer.it-compact .it-row--load { min-height: calc(42px * var(--k, 1)); }
   #itimer.it-compact .it-row-icon svg { width: 24px; height: 24px; }
-  #itimer.it-compact .it-row-label { font-size: 17px; }
+  #itimer.it-compact .it-row-label { font-size: calc(17px * max(var(--k, 1), 0.85)); }
   #itimer.it-compact .it-row--load .it-row-label { font-size: 15px; }
-  #itimer.it-compact .it-row-value { font-size: 22px; }
+  #itimer.it-compact .it-row-value { font-size: calc(22px * max(var(--k, 1), 0.8)); }
   #itimer.it-compact .it-run-bars { margin-top: 8px; gap: 6px; }
   #itimer.it-compact .it-run-bar { min-height: 38px; padding: 6px 14px; font-size: 15px; }
   #itimer.it-compact .it-run-left { margin-top: 8px; }
@@ -1053,7 +1053,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
   }
  
   /* ---------- layer: drawer, action sheets, dialogs ---------- */
-  function closeLayer() { layerEl.innerHTML = ''; layerEl.hidden = true; }
+  function closeLayer() { layerEl.innerHTML = ''; layerEl.hidden = true; setTimeout(fitToScreen, 350); }
   function openLayer(html) {
     layerEl.innerHTML = '<div class="it-scrim" data-action="close-layer"></div>' + html;
     layerEl.hidden = false;
@@ -1263,18 +1263,41 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
   function render() {
     var v = S.view;
     mainEl.innerHTML = v === 'history' ? viewHistory() : v === 'settings' ? viewSettings() : v === 'stats' ? viewStats() : viewTimer();
-    if (v === 'timer') fitToScreen();
+    if (v === 'timer') refit();
   }
-  /* Use the compact layout only when the full-size timer screen would need
-     scrolling on this screen. Measured, so it works in Safari and in the
-     home-screen app alike, whatever the bars and safe areas take. */
+  /* Fit the timer screen to whatever space this screen really has (Safari
+     with toolbars, the home-screen app with status and home bars, any phone):
+     1. full-size layout if it fits; 2. else the compact layout;
+     3. else squeeze the compact layout (--k) step by step until it fits. */
+  function overflows() { return mainEl.scrollHeight > mainEl.clientHeight + 1; }
   function fitToScreen() {
+    if (!mainEl) return;
+    /* Leave the layout alone while a popup is open or a text box has focus:
+       the on-screen keyboard resizes the screen, and re-fitting under it
+       knocks the cursor out of the box in the home-screen app. */
+    if (!layerEl.hidden) return;
+    var ae = document.activeElement;
+    if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
+    /* Pin the app to the screen height the phone reports (the window, not the
+       keyboard-shrunk visual area), so the fit below measures real space. */
+    var vh = Math.round(window.innerHeight || 0);
+    if (vh > 200) root.style.height = vh + 'px'; else root.style.removeProperty('height');
     if (S.view !== 'timer' || !mainEl.querySelector('.it-hero')) return;
     root.classList.remove('it-compact');
-    if (mainEl.scrollHeight > mainEl.clientHeight + 1) root.classList.add('it-compact');
+    root.style.removeProperty('--k');
+    if (!overflows()) return;
+    root.classList.add('it-compact');
+    for (var k = 1; overflows() && k > 0.5; ) {
+      k = Math.round((k - 0.05) * 100) / 100;
+      root.style.setProperty('--k', String(k));
+    }
   }
+  function refit() { fitToScreen(); setTimeout(fitToScreen, 150); setTimeout(fitToScreen, 600); }
   var fitTimer;
   window.addEventListener('resize', function () { clearTimeout(fitTimer); fitTimer = setTimeout(fitToScreen, 120); });
+  window.addEventListener('pageshow', function () { refit(); });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') refit(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitToScreen(); });
   window.addEventListener('orientationchange', function () { setTimeout(fitToScreen, 300); });
  
   /* ---------- settings actions ---------- */
