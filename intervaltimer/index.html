@@ -1107,7 +1107,19 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
       '</form></div>'
     );
     var first = layerEl.querySelector('input');
-    if (first) setTimeout(function () { try { first.focus(); first.select(); } catch (e) { /* ignore */ } }, 60);
+    /* Auto-focus only with a mouse/keyboard. On iPhone a delayed focus()
+       marks the box as focused without opening the keyboard, and tapping an
+       already-focused box then does nothing (worst in home-screen apps). */
+    if (first && !isTouch()) setTimeout(function () { try { first.focus(); first.select(); } catch (e) { /* ignore */ } }, 60);
+  }
+  function isTouch() {
+    return (window.matchMedia && matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window);
+  }
+  /* Safety net: if a text box is somehow already focused with no keyboard,
+     release it as the finger lands so the tap focuses it properly. */
+  function onTouchStartInput(ev) {
+    var t = ev.target;
+    if (t && t.tagName === 'INPUT' && t.type !== 'range' && t === document.activeElement) t.blur();
   }
   function onDialogSubmit(ev) {
     ev.preventDefault();
@@ -1807,6 +1819,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     layerEl = root.querySelector('#it-layer');
     root.addEventListener('click', onClick);
     root.addEventListener('input', onInput);
+    root.addEventListener('touchstart', onTouchStartInput, { passive: true });
     root.addEventListener('submit', onDialogSubmit);
     root.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && !layerEl.hidden) actions['close-layer']();
