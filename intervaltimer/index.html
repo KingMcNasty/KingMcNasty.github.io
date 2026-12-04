@@ -113,9 +113,9 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
 #itimer .it-hero {
   position: relative; flex: none;
   background: linear-gradient(150deg, var(--brand-a) 0%, var(--brand-b) 55%, var(--brand-c) 100%);
-  color: #fff; padding-bottom: 136px;
+  color: #fff; padding-bottom: 152px;
 }
-#itimer .it-total { text-align: center; padding: 10px 16px 0; }
+#itimer .it-total { text-align: center; padding: 20px 16px 0; }
 #itimer .it-total-label { font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.85; }
 #itimer .it-total-time { font-size: clamp(72px, 24vw, 112px); font-weight: 700; line-height: 1; letter-spacing: -0.02em; margin-top: 4px; }
 #itimer .it-total-sub { font-size: 15px; opacity: 0.9; margin-top: 8px; }
@@ -354,11 +354,11 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
 @media (max-height: 760px) {
   #itimer .it-bar { padding-top: calc(env(safe-area-inset-top, 0px) + 2px); padding-bottom: 0; }
   #itimer .it-bar h1 { font-size: 18px; }
-  #itimer .it-total { padding-top: 0; }
+  #itimer .it-total { padding-top: 10px; }
   #itimer .it-total-label { font-size: 11px; }
   #itimer .it-total-time { font-size: clamp(52px, 10vh, 72px); margin-top: 2px; }
   #itimer .it-total-sub { font-size: 13px; margin-top: 4px; }
-  #itimer .it-hero { padding-bottom: 104px; }
+  #itimer .it-hero { padding-bottom: 120px; }
   #itimer .it-sheet { margin-top: -60px; }
   #itimer .it-sheet-top { height: 60px; }
   #itimer .it-sheet-top svg.lg { display: none; }
@@ -709,11 +709,11 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
   window.addEventListener('pageshow', onVisible);
   window.addEventListener('focus', onVisible);
  
-  function tone(c, freq, dur, when, gain) {
+  function tone(c, freq, dur, when, gain, wave) {
     var t = c.currentTime + 0.02 + (when || 0);
     var o = c.createOscillator();
     var g = c.createGain();
-    o.type = 'sine';
+    o.type = wave || 'sine';
     o.frequency.setValueAtTime(freq, t);
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(gain || 0.7, t + 0.012);
@@ -721,6 +721,66 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     o.connect(g); g.connect(out);
     o.start(t); o.stop(t + dur + 0.05);
   }
+ 
+  /* Gym clock: square-wave digital beeps, softened with a low-pass filter. */
+  function gymBeep(c, freq, dur, when) {
+    var t = c.currentTime + 0.02 + (when || 0);
+    var o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
+    o.type = 'square';
+    o.frequency.setValueAtTime(freq, t);
+    f.type = 'lowpass'; f.frequency.value = 3200;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.32, t + 0.005);
+    g.gain.setValueAtTime(0.32, t + dur - 0.02);
+    g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    o.connect(f); f.connect(g); g.connect(out);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+ 
+  /* Boxing bell: a metal strike built from inharmonic partials that ring out. */
+  var BELL_PARTIALS = [[1, 1, 1.6], [2.76, 0.5, 1.1], [5.4, 0.28, 0.7], [8.93, 0.14, 0.45]];
+  function bellStrike(c, base, when, level) {
+    var t = c.currentTime + 0.02 + (when || 0);
+    BELL_PARTIALS.forEach(function (pt) {
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(base * pt[0], t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime((level || 0.6) * pt[1], t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + pt[2]);
+      o.connect(g); g.connect(out);
+      o.start(t); o.stop(t + pt[2] + 0.05);
+    });
+  }
+ 
+  /* Each style returns how long (seconds) its sound lasts. */
+  var STYLES = {
+    classic: {
+      countdown: function (c) { tone(c, 880, 0.14, 0, 0.55); return 0.2; },
+      work: function (c) { tone(c, 1175, 0.18, 0, 0.75); tone(c, 1568, 0.4, 0.16, 0.75); return 0.6; },
+      rest: function (c) { tone(c, 784, 0.18, 0, 0.7); tone(c, 523, 0.45, 0.16, 0.7); return 0.65; },
+      roundReset: function (c) { tone(c, 659, 0.16, 0, 0.6); tone(c, 659, 0.16, 0.2, 0.6); tone(c, 880, 0.35, 0.4, 0.6); return 0.8; },
+      warmup: function (c) { tone(c, 988, 0.3, 0, 0.6); return 0.35; },
+      finish: function (c) { [523, 659, 784, 1047].forEach(function (f, i) { tone(c, f, i === 3 ? 0.7 : 0.2, i * 0.16, 0.7); }); return 1.2; }
+    },
+    gym: {
+      countdown: function (c) { gymBeep(c, 1000, 0.12); return 0.15; },
+      work: function (c) { gymBeep(c, 1500, 0.65); return 0.7; },
+      rest: function (c) { gymBeep(c, 900, 0.18); gymBeep(c, 900, 0.18, 0.26); return 0.5; },
+      roundReset: function (c) { gymBeep(c, 900, 0.14); gymBeep(c, 900, 0.14, 0.2); gymBeep(c, 900, 0.14, 0.4); return 0.6; },
+      warmup: function (c) { gymBeep(c, 1200, 0.3); return 0.35; },
+      finish: function (c) { gymBeep(c, 1500, 0.4); gymBeep(c, 1500, 0.4, 0.55); gymBeep(c, 1500, 0.8, 1.1); return 2; }
+    },
+    bell: {
+      countdown: function (c) { tone(c, 1250, 0.07, 0, 0.6, 'triangle'); return 0.1; },
+      work: function (c) { bellStrike(c, 820, 0, 0.7); return 1.7; },
+      rest: function (c) { bellStrike(c, 820, 0, 0.6); bellStrike(c, 820, 0.38, 0.6); return 2; },
+      roundReset: function (c) { bellStrike(c, 700, 0, 0.55); bellStrike(c, 700, 0.38, 0.55); return 2; },
+      warmup: function (c) { bellStrike(c, 820, 0, 0.45); return 1.7; },
+      finish: function (c) { bellStrike(c, 820, 0, 0.7); bellStrike(c, 820, 0.35, 0.7); bellStrike(c, 820, 0.7, 0.7); return 2.4; }
+    }
+  };
+  var style = 'classic';
  
   /* Plays a cue. With "louder than my music" on, the audio session is
      "transient": iPhone dims other apps only while this page's sound engine
@@ -732,14 +792,14 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     clearTimeout(idleTimer);
     setSession(louder ? 'transient' : 'ambient');
     function go() {
-      build(c);
+      var len = build(c) || 1;
       if (!louder) return;
       idleTimer = setTimeout(function () {
         if (ctx === c && c.state === 'running' && louder) {
           suspendedByUs = true;
           try { var p = c.suspend(); if (p && p.catch) p.catch(function () {}); } catch (e) { /* ignore */ }
         }
-      }, 1200);
+      }, Math.round(len * 1000) + 400);
     }
     if (c.state === 'running') go();
     else {
@@ -769,18 +829,10 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
       setSession(louder ? 'transient' : 'ambient');
       if (!louder && ctx && ctx.state !== 'running') ensureCtx();
     },
-    countdown: function () { cue(function (c) { tone(c, 880, 0.14, 0, 0.55); }); },
-    phase: function (kind) {
-      cue(function (c) {
-        if (kind === 'work') { tone(c, 1175, 0.18, 0, 0.75); tone(c, 1568, 0.4, 0.16, 0.75); }
-        else if (kind === 'rest') { tone(c, 784, 0.18, 0, 0.7); tone(c, 523, 0.45, 0.16, 0.7); }
-        else if (kind === 'roundReset') { tone(c, 659, 0.16, 0, 0.6); tone(c, 659, 0.16, 0.2, 0.6); tone(c, 880, 0.35, 0.4, 0.6); }
-        else { tone(c, 988, 0.3, 0, 0.6); }
-      });
-    },
-    finish: function () {
-      cue(function (c) { [523, 659, 784, 1047].forEach(function (f, i) { tone(c, f, i === 3 ? 0.7 : 0.2, i * 0.16, 0.7); }); });
-    }
+    setStyle: function (st) { style = STYLES[st] ? st : 'classic'; },
+    countdown: function () { cue(function (c) { return STYLES[style].countdown(c); }); },
+    phase: function (kind) { cue(function (c) { return (STYLES[style][kind] || STYLES[style].warmup)(c); }); },
+    finish: function () { cue(function (c) { return STYLES[style].finish(c); }); }
   };
  
   /* ---------- Keep screen awake ---------- */
@@ -916,7 +968,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     guide: 'beeps',      // 'beeps' | 'muted'
     volume: 1,
     louder: false,       // experimental: duck music under cues
-    vibrate: true,
+    beepStyle: 'classic', // 'classic' | 'gym' | 'bell'
     pauseOnLeave: false
   };
  
@@ -960,6 +1012,8 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
   if (!Array.isArray(S.history)) S.history = [];
   if (S.settings.guide !== 'muted') S.settings.guide = 'beeps';   // the old Voice option was removed
   delete S.settings.speakNames;
+  delete S.settings.vibrate;      // vibration option removed (iPhone web can't vibrate)
+  IT.Sound.setStyle(S.settings.beepStyle);
  
   var root, mainEl, fullEl, layerEl, actions = {};
  
@@ -983,7 +1037,6 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
   }
   function fmtTime(ts) { return new Date(ts).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); }
-  function haptic(p) { if (S.settings.vibrate) IT.Haptics.pulse(p); }
  
   var toastTimer;
   function toast(msg) {
@@ -1107,7 +1160,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
         '<div class="it-bar"><button class="it-iconbtn" data-action="menu" aria-label="Open menu">' + icon('menu', 28) + '</button><h1>Interval Timer</h1><span></span></div>' +
         '<div class="it-total"><div class="it-total-label">Total time</div>' +
         '<div class="it-total-time num">' + clock(total) + '</div>' +
-        '<div class="it-total-sub">' + plural(w.rounds, 'round', 'rounds') + ' · ' + plural(w.exercises, 'exercise', 'exercises') + (warm ? ' · ' + warm + 's warm-up' : '') + '</div></div>' +
+        '<div class="it-total-sub">' + (warm || 0) + 's warm-up</div></div>' +
       '</div>' +
       '<div class="it-sheet">' +
         '<div class="it-sheet-top" aria-hidden="true"><span></span>' +
@@ -1172,13 +1225,13 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
         '<h2 class="it-section">Light or dark</h2>' + seg('mode', [['auto', 'Match phone'], ['light', 'Light'], ['dark', 'Dark']], s.mode) +
         '<h2 class="it-section">Warm-up time</h2>' + seg('warmup', [[0, '0s'], [10, '10s'], [30, '30s'], [60, '60s']], s.warmup) +
         '<h2 class="it-section">Workout audio guide</h2>' + seg('guide', [['beeps', 'Beeps'], ['muted', 'Muted']], s.guide) +
+        '<h2 class="it-section">Beep style</h2>' + seg('beepStyle', [['classic', 'Classic'], ['gym', 'Gym clock'], ['bell', 'Boxing bell']], s.beepStyle) +
         '<h2 class="it-section" style="display:flex;justify-content:space-between"><label for="it-volume">Audio guide volume</label><span class="num" id="it-volume-val">' + Math.round(s.volume * 100) + '%</span></h2>' +
         '<div class="it-range-row"><input id="it-volume" type="range" min="0" max="100" step="5" value="' + Math.round(s.volume * 100) + '" data-input="volume"></div>' +
         '<button class="it-btn plain" data-action="test-sound">Play test sounds</button>' +
         '<div class="it-group">' +
-          toggle('vibrate', 'Vibration', IT.Haptics.supported ? 'Buzz at each change' : 'Not supported by this browser (iPhone needs the app version)') +
           toggle('pauseOnLeave', 'Pause workout when I leave the app', null) +
-          toggle('louder', 'Play sounds louder than my music', 'Experimental. Off means your music keeps playing at full volume.') +
+          toggle('louder', 'Play sounds louder than my music', 'Music dims briefly during each beep.') +
         '</div>' +
         '<div class="it-group"><div class="it-setting"><div class="it-setting-text"><b>Screen stays on</b><span>' + esc(awake) + '</span></div></div>' +
         '<div class="it-setting"><div class="it-setting-text"><b>Your data</b><span>Workouts and settings are saved on this device only.</span></div></div></div>' +
@@ -1217,6 +1270,12 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     S.settings[key] = key === 'warmup' ? +val : val;
     saveSettings();
     if (key === 'mode') applyPalette();
+    if (key === 'beepStyle') {
+      IT.Sound.unlock();
+      IT.Sound.setVolume(S.settings.volume);
+      IT.Sound.setStyle(val);
+      IT.Sound.phase('work');
+    }
     render();
   };
   actions.toggle = function (el) {
@@ -1225,9 +1284,9 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     saveSettings();
     el.setAttribute('aria-checked', String(S.settings[key]));
     if (key === 'louder') IT.Sound.setLouder(S.settings.louder);
-    if (key === 'vibrate' && S.settings.vibrate) haptic(30);
   };
   actions['test-sound'] = function () {
+    IT.Sound.setStyle(S.settings.beepStyle);
     IT.Sound.unlock();
     IT.Sound.countdown();
     setTimeout(function () { IT.Sound.phase('work'); }, 500);
@@ -1358,7 +1417,6 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     if (editKey === 'exercises') S.workout.names = S.workout.names.slice(0, Math.max(v, S.workout.names.length));
     S.workout = Plan.normalize(S.workout);
     saveWorkout();
-    if (fromGesture) haptic(8);
     updateEditor();
   }
   function updateEditor() {
@@ -1463,10 +1521,8 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     var g = S.settings.guide;
     if (kind === 'done') {
       if (g !== 'muted') IT.Sound.finish();
-      haptic([200, 100, 200, 100, 400]);
       return;
     }
-    haptic(kind === 'work' ? [120, 60, 120] : 300);
     if (g !== 'muted') IT.Sound.phase(kind);
   }
  
@@ -1474,6 +1530,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     IT.Sound.unlock();                       // must happen inside the tap
     IT.Sound.setVolume(S.settings.volume);
     IT.Sound.setLouder(S.settings.louder);
+    IT.Sound.setStyle(S.settings.beepStyle);
     IT.Awake.acquire();
     var w = Plan.normalize(S.workout);
     var steps = Plan.build(w, S.settings.warmup);
@@ -1604,7 +1661,6 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     var now = Date.now();
     IT.Sound.unlock();
     if (R.engine.running) R.engine.pause(now); else R.engine.resume(now);
-    haptic(20);
     updateRun(now);
   };
   actions.stop = function () {
