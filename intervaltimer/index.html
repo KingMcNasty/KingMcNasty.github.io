@@ -10,9 +10,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Intervals">
 <!-- Icons for this page only (files sit next to index.html in the intervaltimer folder) -->
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+<link rel="manifest" href="site.webmanifest">
 </head>
 <body style="margin:0">
 <!-- Interval Timer 2026-12-04. Self-contained: no external files. -->
@@ -55,7 +56,7 @@
   --bg: #0e1015; --surface: #181b23; --ink: #eef0f5; --muted: #9aa1b3;
   --line: #272b36; --sheet: #1b1e27; --scrim: rgba(0, 0, 0, 0.6); color-scheme: dark;
 }
-
+ 
 /* Colour themes. Work (green) and rest (red) never change; everything else does. */
 #itimer[data-palette="ocean"] {
   --brand-a: #22c3d6; --brand-b: #0e94b8; --brand-c: #1667a8; --accent: #0b8fb3;
@@ -70,9 +71,9 @@
 #itimer .it-palette[aria-pressed="true"] { border-color: var(--accent); color: var(--ink); }
 #itimer .it-swatch { width: 100%; max-width: 92px; height: 44px; border-radius: 12px; position: relative; overflow: hidden; }
 #itimer .it-swatch i { position: absolute; bottom: 6px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; }
-
+ 
 html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 100%; overscroll-behavior: none; }
-
+ 
 #itimer, #itimer * { box-sizing: border-box; }
 #itimer {
   position: fixed; inset: 0; z-index: 2147483000;
@@ -94,7 +95,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
 #itimer :focus-visible { outline: 3px solid rgba(255, 255, 255, 0.9); outline-offset: 2px; box-shadow: 0 0 0 5px rgba(0, 0, 0, 0.35); border-radius: 10px; }
 #itimer .num { font-variant-numeric: tabular-nums; }
 #itimer [hidden] { display: none !important; }
-
+ 
 /* ---------- Screens ---------- */
 #itimer .it-screen { position: absolute; inset: 0; display: flex; flex-direction: column; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 #itimer .it-bar {
@@ -107,7 +108,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
 #itimer .it-iconbtn:active { background: rgba(255, 255, 255, 0.18); }
 #itimer .it-pagehead { background: linear-gradient(120deg, var(--brand-a), var(--brand-b) 55%, var(--brand-c)); flex: none; }
 #itimer .it-pagebody { padding: 18px max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 28px) max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 560px; margin: 0 auto; }
-
+ 
 /* ---------- Timer home ---------- */
 #itimer .it-hero {
   position: relative; flex: none;
@@ -161,7 +162,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
 #itimer .c-rounds { --c: var(--rounds); }
 #itimer .c-reset { --c: var(--reset); --c-ink: var(--reset-text); }
 #itimer .it-note { font-size: 13px; color: var(--muted); text-align: center; padding: 6px 8px 0; }
-
+ 
 /* ---------- Full-colour screens (editor + running) ---------- */
 #itimer .it-full {
   position: absolute; inset: 0; display: flex; flex-direction: column;
@@ -186,7 +187,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
   align-self: center; display: inline-flex; align-items: center; gap: 8px; margin-top: 8px;
   padding: 9px 20px; border-radius: 999px; background: #fff; color: var(--ink); font-weight: 600; font-size: 16px;
 }
-
+ 
 /* Vertical ruler */
 #itimer .it-ruler { position: relative; flex: 1; min-height: 240px; margin: 14px 0 4px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: ns-resize; }
 #itimer .it-ruler-ticks { position: absolute; left: 50%; top: 0; bottom: 0; width: 64px; transform: translateX(-50%); }
@@ -202,7 +203,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
 }
 #itimer .it-ruler-fade { position: absolute; left: 0; right: 0; height: 28px; pointer-events: none; background: linear-gradient(var(--c), transparent); top: -2px; }
 #itimer .it-ruler-fade.bottom { top: auto; bottom: -2px; background: linear-gradient(transparent, var(--c)); }
-
+ 
 /* Running */
 #itimer .it-run-top, #itimer .it-run-mid, #itimer .it-run-bottom { position: relative; }
 #itimer .it-run-mid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; }
@@ -222,7 +223,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
 #itimer .it-btn.brand { background: var(--accent); color: #fff; }
 #itimer .it-btn.plain { background: var(--surface); color: var(--ink); }
 #itimer .it-btn.danger { background: color-mix(in srgb, var(--rest) 14%, var(--bg)); color: var(--rest); }
-
+ 
 /* ---------- Lists: history, settings, stats ---------- */
 #itimer .it-card { background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: 0 4px 16px rgba(20, 24, 40, 0.06); width: 100%; }
 #itimer .it-card-head { display: flex; align-items: center; gap: 12px; padding: 16px 18px 14px; }
@@ -237,7 +238,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
 #itimer .it-tag { display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; vertical-align: 2px; }
 #itimer .it-empty { text-align: center; color: var(--muted); padding: 48px 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 #itimer .it-empty b { color: var(--ink); font-size: 18px; }
-
+ 
 #itimer .it-section { font-size: 19px; font-weight: 700; margin-top: 10px; }
 #itimer .it-seg { display: flex; border: 1.5px solid var(--line); border-radius: 14px; overflow: hidden; }
 #itimer .it-seg button { flex: 1; min-height: 44px; text-align: center; color: var(--muted); font-size: 16px; border-left: 1.5px solid var(--line); }
@@ -256,13 +257,13 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
 #itimer input[type="range"] { flex: 1; accent-color: var(--accent); height: 34px; }
 #itimer .it-group { background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 4px 16px; }
 #itimer .it-link { color: var(--accent); font-weight: 600; font-size: 15px; }
-
+ 
 #itimer .it-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 18px; }
 #itimer .it-stat { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; min-width: 0; }
 #itimer .it-stat-icon { width: 68px; height: 68px; border-radius: 50%; display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 14%, var(--bg)); }
 #itimer .it-stat-num { font-size: clamp(26px, 8vw, 38px); font-weight: 800; color: var(--c); line-height: 1; }
 #itimer .it-stat-label { font-size: 14px; color: var(--muted); }
-
+ 
 /* ---------- Drawer, sheets, dialogs ---------- */
 #itimer .it-scrim { position: absolute; inset: 0; background: var(--scrim); animation: it-fade 0.2s ease; }
 #itimer .it-drawer {
@@ -282,7 +283,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
 #itimer .it-nav[aria-current="page"] { color: var(--accent); background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 12%, var(--bg)), var(--bg)); }
 #itimer .it-nav[aria-current="page"] svg { color: var(--accent); }
 #itimer .it-drawer-foot { margin-top: auto; padding: 16px 24px calc(env(safe-area-inset-bottom, 0px) + 20px); font-size: 13px; color: var(--muted); }
-
+ 
 #itimer .it-sheetwrap { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; }
 #itimer .it-actions {
   position: relative; width: 100%; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px;
@@ -319,14 +320,14 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
   background: rgba(20, 22, 30, 0.92); color: #fff; padding: 12px 18px; border-radius: 14px; font-size: 15px; font-weight: 600;
   max-width: calc(100% - 32px); text-align: center; animation: it-fade 0.2s ease; pointer-events: none;
 }
-
+ 
 @keyframes it-fade { from { opacity: 0; } }
 @keyframes it-slide { from { transform: translateX(-100%); } }
 @keyframes it-rise { from { transform: translateY(40px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   #itimer *, #itimer *::after { animation: none !important; transition: none !important; }
 }
-
+ 
 /* ---------- Workout in progress: progress bars + countdown ring ---------- */
 #itimer .it-run-top { display: grid; grid-template-columns: 1fr auto 1fr; }
 #itimer .it-run-title { font-size: 24px; font-weight: 800; text-align: center; }
@@ -348,7 +349,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
 #itimer .it-ring-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 12%; }
 #itimer .it-run-label { font-size: 16px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.9; margin-top: 4px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #itimer .it-run-left { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 14px; font-size: 15px; font-weight: 600; opacity: 0.9; }
-
+ 
 /* ---------- Compact sizes for short screens (iPhone mini / SE, Safari bars) ---------- */
 @media (max-height: 760px) {
   #itimer .it-bar { padding-top: calc(env(safe-area-inset-top, 0px) + 2px); padding-bottom: 0; }
@@ -386,7 +387,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
    Reusable as-is in an iOS (Capacitor) build or in tests. */
 (function (IT) {
   'use strict';
-
+ 
   var DEFAULT_WORKOUT = {
     work: 30,        // seconds
     rest: 30,        // seconds
@@ -395,13 +396,13 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     roundReset: 10,  // extra break between rounds, seconds
     names: []        // optional exercise names, index 0 = exercise 1
   };
-
+ 
   function clampInt(v, min, max) {
     v = Math.round(Number(v));
     if (!isFinite(v)) v = min;
     return Math.max(min, Math.min(max, v));
   }
-
+ 
   function normalize(w) {
     w = w || {};
     return {
@@ -413,7 +414,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
       names: Array.isArray(w.names) ? w.names.slice(0, 99).map(function (n) { return String(n || '').slice(0, 60); }) : []
     };
   }
-
+ 
   /* GUESS (confirm with Neilo): each round runs every exercise as Work then Rest.
      Round Reset is an extra break added after the last exercise of a round.
      Nothing runs after the final Work of the workout. */
@@ -432,16 +433,16 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     }
     return steps;
   }
-
+ 
   function totalSeconds(workout) {
     return build(workout, 0).reduce(function (s, x) { return s + x.duration; }, 0);
   }
-
+ 
   function exerciseName(workout, n) {
     var names = (workout && workout.names) || [];
     return String(names[n - 1] || '').trim();
   }
-
+ 
   IT.Plan = {
     DEFAULT_WORKOUT: DEFAULT_WORKOUT,
     normalize: normalize,
@@ -450,13 +451,13 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     exerciseName: exerciseName
   };
 })(window.IT = window.IT || {});
-
+ 
 /* Timer engine: pure state machine driven by timestamps (ms).
    It never reads the clock itself; callers pass `now`, so it does not drift,
    catches up after the phone sleeps, and is easy to test or port. */
 (function (IT) {
   'use strict';
-
+ 
   function Engine(steps) {
     this.steps = steps;
     this.index = 0;
@@ -468,7 +469,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     this.activeMs = 0;      // real time spent running (pauses excluded)
     this.activeSince = 0;
   }
-
+ 
   Engine.prototype.start = function (now) {
     if (this.started) return;
     this.started = true;
@@ -477,29 +478,29 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     this.activeSince = now;
     if (!this.steps.length) this.done = true;
   };
-
+ 
   Engine.prototype.pause = function (now) {
     if (!this.running || this.done) return;
     this.offset += now - this.stepStart;
     this.activeMs += now - this.activeSince;
     this.running = false;
   };
-
+ 
   Engine.prototype.resume = function (now) {
     if (this.running || this.done) return;
     this.stepStart = now;
     this.activeSince = now;
     this.running = true;
   };
-
+ 
   Engine.prototype.stepElapsed = function (now) {
     return this.offset + (this.running ? now - this.stepStart : 0);
   };
-
+ 
   Engine.prototype.activeSeconds = function (now) {
     return Math.round((this.activeMs + (this.running ? now - this.activeSince : 0)) / 1000);
   };
-
+ 
   Engine.prototype._finish = function (now) {
     if (this.running) this.activeMs += now - this.activeSince;
     this.running = false;
@@ -507,7 +508,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     this.index = this.steps.length - 1;
     this.offset = this.steps.length ? this.steps[this.index].duration * 1000 : 0;
   };
-
+ 
   /* Advance time. Returns the list of events since the last tick:
      {type:'step', index} for each step entered, {type:'done'} at the end. */
   Engine.prototype.tick = function (now) {
@@ -528,7 +529,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     }
     return events;
   };
-
+ 
   Engine.prototype.skip = function (now) {
     if (this.done) return [];
     if (this.index + 1 >= this.steps.length) { this._finish(now); return [{ type: 'done' }]; }
@@ -537,7 +538,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     this.stepStart = now;
     return [{ type: 'step', index: this.index }];
   };
-
+ 
   /* Back: restart the current step, or go to the previous one if we just started it. */
   Engine.prototype.back = function (now) {
     if (this.done) return [];
@@ -546,40 +547,40 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     this.stepStart = now;
     return [{ type: 'step', index: this.index }];
   };
-
+ 
   Engine.prototype.current = function () { return this.steps[this.index]; };
   Engine.prototype.next = function () { return this.steps[this.index + 1] || null; };
-
+ 
   Engine.prototype.remainingMs = function (now) {
     if (this.done || !this.steps.length) return 0;
     return Math.max(0, this.steps[this.index].duration * 1000 - this.stepElapsed(now));
   };
-
+ 
   Engine.prototype.totalRemainingMs = function (now) {
     var ms = this.remainingMs(now);
     for (var i = this.index + 1; i < this.steps.length; i++) ms += this.steps[i].duration * 1000;
     return ms;
   };
-
+ 
   Engine.prototype.progress = function (now) {
     var s = this.current();
     if (!s || this.done) return 1;
     return Math.min(1, this.stepElapsed(now) / (s.duration * 1000));
   };
-
+ 
   IT.Engine = Engine;
 })(window.IT = window.IT || {});
-
+ 
 /* History statistics and formatting: pure functions. */
 (function (IT) {
   'use strict';
   var DAY = 86400000;
-
+ 
   function dayKey(ts) {
     var d = new Date(ts);
     return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
   }
-
+ 
   function streak(history, now) {
     var days = {};
     history.forEach(function (h) { days[dayKey(h.at)] = true; });
@@ -589,7 +590,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     while (days[dayKey(t)]) { n++; t -= DAY; }
     return n;
   }
-
+ 
   function summary(history, range, now) {
     var since = range === 'week' ? now - 7 * DAY : range === 'month' ? now - 30 * DAY : 0;
     var list = history.filter(function (h) { return h.at >= since; });
@@ -599,23 +600,23 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
       seconds: list.reduce(function (s, h) { return s + (h.seconds || 0); }, 0)
     };
   }
-
+ 
   function clock(sec) {
     sec = Math.max(0, Math.round(sec));
     var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
     var mm = (h ? String(m).padStart(2, '0') : String(m).padStart(2, '0'));
     return (h ? h + ':' : '') + mm + ':' + String(s).padStart(2, '0');
   }
-
+ 
   IT.Stats = { summary: summary, streak: streak, clock: clock, dayKey: dayKey };
 })(window.IT = window.IT || {});
-
+ 
 /* Platform adapters. Every browser API the app touches lives here, behind a
    small interface, so an iOS build can swap one adapter at a time
    (e.g. Capacitor Preferences, KeepAwake, Haptics, native audio session). */
 (function (IT) {
   'use strict';
-
+ 
   /* ---------- Storage (on-device only) ---------- */
   var PREFIX = 'itimer.v1.';   // prefixed because the page shares localStorage with the rest of the site
   IT.Store = {
@@ -637,24 +638,24 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
       } catch (e) { /* ignore */ }
     }
   };
-
+ 
   /* ---------- Sound ----------
      Web Audio only. No <audio>/<video> media elements, because those take over
      the phone's audio and pause Spotify/Apple Music. On iOS 17+ we also ask for
      the "ambient" audio session, which mixes with music instead of stopping it. */
   var ctx = null, out = null, volume = 1, louder = false;
-
+ 
   function setSession(type) {
     try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) { /* unsupported */ }
   }
-
+ 
   /* iOS moves the context to "interrupted" (or "suspended") when Safari goes
      to the background, and sometimes it never comes back on its own, or
      reports "running" but stays silent. So: try to resume on return, and on
      the first tap after any trip to the background, build a fresh context. */
   var stale = false, everUnlocked = false, suspendedByUs = false, idleTimer = null;
   var BOOST = 1.2;   // 100% on the slider = 20% louder than the first version
-
+ 
   function createCtx() {
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
@@ -671,7 +672,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     suspendedByUs = false;
     return ctx;
   }
-
+ 
   function ensureCtx() {
     if (!ctx || ctx.state === 'closed') createCtx();
     if (!ctx) return null;
@@ -681,12 +682,12 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     }
     return ctx;
   }
-
+ 
   function playSilence(c) {
     var b = c.createBuffer(1, 1, 22050), s = c.createBufferSource();
     s.buffer = b; s.connect(out); s.start(0);
   }
-
+ 
   /* Any tap after coming back re-arms audio (must run inside the gesture). */
   function onGesture() {
     if (!everUnlocked) return;
@@ -707,7 +708,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
   window.addEventListener('pagehide', onHidden);
   window.addEventListener('pageshow', onVisible);
   window.addEventListener('focus', onVisible);
-
+ 
   function tone(c, freq, dur, when, gain) {
     var t = c.currentTime + 0.02 + (when || 0);
     var o = c.createOscillator();
@@ -720,7 +721,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     o.connect(g); g.connect(out);
     o.start(t); o.stop(t + dur + 0.05);
   }
-
+ 
   /* Plays a cue. With "louder than my music" on, the audio session is
      "transient": iPhone dims other apps only while this page's sound engine
      is active. So we wake the engine for each cue and put it back to sleep
@@ -748,7 +749,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
       if (p && p.then) p.then(go, go); else go();
     }
   }
-
+ 
   IT.Sound = {
     /* Must be called from a tap (iOS only allows audio after a user gesture). */
     unlock: function () {
@@ -781,10 +782,10 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
       cue(function (c) { [523, 659, 784, 1047].forEach(function (f, i) { tone(c, f, i === 3 ? 0.7 : 0.2, i * 0.16, 0.7); }); });
     }
   };
-
+ 
   /* ---------- Keep screen awake ---------- */
   var sentinel = null, wanted = false, video = null, drawTimer = null;
-
+ 
   function videoFallback() {
     /* For browsers without the Wake Lock API: play a tiny, silent, muted
        canvas video. Muted video does not touch the audio session. Best effort. */
@@ -809,7 +810,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
       return true;
     } catch (e) { return false; }
   }
-
+ 
   IT.Awake = {
     method: 'none',
     supported: ('wakeLock' in navigator) ? 'native' : 'fallback',
@@ -838,13 +839,13 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     // Browsers drop the wake lock when the page is hidden; take it back on return.
     if (wanted && document.visibilityState === 'visible' && !sentinel) IT.Awake.acquire();
   });
-
+ 
   /* ---------- Vibration (Android browsers; iPhone needs the native app) ---------- */
   IT.Haptics = {
     supported: 'vibrate' in navigator,
     pulse: function (pattern) { try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) { /* ignore */ } }
   };
-
+ 
   /* ---------- Files ---------- */
   IT.Files = {
     download: function (filename, text, mime) {
@@ -865,7 +866,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     }
   };
 })(window.IT = window.IT || {});
-
+ 
 /* Line icons drawn for this app (24px grid, stroke = currentColor). */
 (function (IT) {
   'use strict';
@@ -899,7 +900,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
   };
   IT.icon = function (name, size) { return svg(P[name] || '', size); };
 })(window.IT = window.IT || {});
-
+ 
 /* UI layer: screens, gestures and wiring. Talks to the core (Plan, Engine,
    Stats) and to the platform adapters (Store, Sound, Awake, Haptics,
    Files); never to browser audio/storage APIs directly. */
@@ -907,7 +908,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
   'use strict';
   var Plan = IT.Plan, Store = IT.Store, Stats = IT.Stats, icon = IT.icon;
   var clock = Stats.clock;
-
+ 
   var DEFAULT_SETTINGS = {
     palette: 'ocean',    // 'ocean' | 'sunset' | 'midnight'
     mode: 'auto',        // 'auto' (follow phone) | 'light' | 'dark'
@@ -918,7 +919,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     vibrate: true,
     pauseOnLeave: false
   };
-
+ 
   var FIELDS = {
     work:       { label: 'Work',        icon: 'work',   cls: 'c-work',   time: true, min: 5, max: 300, step: 5, major: 30 },
     rest:       { label: 'Rest',        icon: 'rest',   cls: 'c-rest',   time: true, min: 0, max: 300, step: 5, major: 30 },
@@ -940,14 +941,14 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     if (m) m.setAttribute('content', p.meta);
   }
   var FIELD_ORDER = ['work', 'rest', 'exercises', 'rounds', 'roundReset'];
-
+ 
   var PHASES = {
     warmup:     { label: 'Get ready',   cls: 'c-warmup', say: 'Get ready' },
     work:       { label: 'Work',        cls: 'c-work',   say: 'Work' },
     rest:       { label: 'Rest',        cls: 'c-rest',   say: 'Rest' },
     roundReset: { label: 'Round reset', cls: 'c-reset',  say: 'Round reset' }
   };
-
+ 
   var S = {
     workout: Plan.normalize(Store.get('workout', Plan.DEFAULT_WORKOUT)),
     settings: Object.assign({}, DEFAULT_SETTINGS, Store.get('settings', {})),
@@ -959,9 +960,9 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
   if (!Array.isArray(S.history)) S.history = [];
   if (S.settings.guide !== 'muted') S.settings.guide = 'beeps';   // the old Voice option was removed
   delete S.settings.speakNames;
-
+ 
   var root, mainEl, fullEl, layerEl, actions = {};
-
+ 
   /* ---------- helpers ---------- */
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -983,7 +984,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
   }
   function fmtTime(ts) { return new Date(ts).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); }
   function haptic(p) { if (S.settings.vibrate) IT.Haptics.pulse(p); }
-
+ 
   var toastTimer;
   function toast(msg) {
     var old = root.querySelector('.it-toast');
@@ -996,7 +997,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { t.remove(); }, 2600);
   }
-
+ 
   /* ---------- layer: drawer, action sheets, dialogs ---------- */
   function closeLayer() { layerEl.innerHTML = ''; layerEl.hidden = true; }
   function openLayer(html) {
@@ -1036,7 +1037,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     closeLayer();
     if (fn) fn();
   };
-
+ 
   var dialogSubmit = null;
   function dialog(title, bodyHtml, okLabel, onOk) {
     sheetHandlers = []; sheetHandlers.cancel = null;
@@ -1062,7 +1063,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     var keep = fn ? fn(form) === false : false;
     if (!keep) closeLayer();
   }
-
+ 
   /* ---------- drawer ---------- */
   actions.menu = function () {
     var items = [['timer', 'stopwatch', 'Timer'], ['history', 'calendar', 'History'], ['settings', 'gear', 'Settings'], ['stats', 'chart', 'Statistics']];
@@ -1083,14 +1084,14 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     render();
     mainEl.scrollTop = 0;
   };
-
+ 
   /* ---------- main views ---------- */
   function pageHead(title, rightHtml) {
     return '<header class="it-pagehead"><div class="it-bar">' +
       '<button class="it-iconbtn" data-action="menu" aria-label="Open menu">' + icon('menu', 28) + '</button>' +
       '<h1>' + esc(title) + '</h1>' + (rightHtml || '<span></span>') + '</div></header>';
   }
-
+ 
   function viewTimer() {
     var w = S.workout;
     var total = Plan.totalSeconds(w);
@@ -1119,7 +1120,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
         '</div>' +
       '</div>';
   }
-
+ 
   function viewHistory() {
     var list = S.history.slice().sort(function (a, b) { return b.at - a.at; });
     var body;
@@ -1146,7 +1147,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     return pageHead('History', '<button class="it-iconbtn" data-action="export" aria-label="Export history">' + icon('download', 26) + '</button>') +
       '<div class="it-pagebody">' + body + '</div>';
   }
-
+ 
   function seg(name, options, current) {
     return '<div class="it-seg" role="group">' + options.map(function (o) {
       return '<button data-action="set" data-key="' + name + '" data-val="' + esc(o[0]) + '" aria-pressed="' + (String(current) === String(o[0])) + '">' + esc(o[1]) + '</button>';
@@ -1156,7 +1157,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     return '<div class="it-setting"><div class="it-setting-text"><b>' + esc(title) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div>' +
       '<button class="it-switch" role="switch" aria-label="' + esc(title) + '" aria-checked="' + !!S.settings[key] + '" data-action="toggle" data-key="' + key + '"></button></div>';
   }
-
+ 
   function viewSettings() {
     var s = S.settings;
     var awake = IT.Awake.supported === 'native' ? 'Your browser supports keeping the screen on while a workout is in progress.' : 'Your browser has no screen-on support, so a fallback is used. Update iOS if the screen still dims.';
@@ -1184,7 +1185,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
         '<button class="it-btn danger" data-action="erase">Erase all data</button>' +
       '</div>';
   }
-
+ 
   function viewStats() {
     var sum = Stats.summary(S.history, S.statsRange, Date.now());
     function tile(c, ic, num, label) {
@@ -1204,12 +1205,12 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
         '</div>' +
       '</div>';
   }
-
+ 
   function render() {
     var v = S.view;
     mainEl.innerHTML = v === 'history' ? viewHistory() : v === 'settings' ? viewSettings() : v === 'stats' ? viewStats() : viewTimer();
   }
-
+ 
   /* ---------- settings actions ---------- */
   actions.set = function (el) {
     var key = el.getAttribute('data-key'), val = el.getAttribute('data-val');
@@ -1252,7 +1253,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
       }
     }]);
   };
-
+ 
   /* ---------- history actions ---------- */
   actions['load-previous'] = function () {
     S.view = 'history';
@@ -1309,7 +1310,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
       } }
     ]);
   };
-
+ 
   /* ---------- editor (full-screen value picker) ---------- */
   var editKey = null;
   function rulerPos(f, v) {
@@ -1455,7 +1456,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
       toast('Names saved');
     });
   };
-
+ 
   /* ---------- running workout ---------- */
   var loopTimer = null;
   function cue(kind) {
@@ -1468,7 +1469,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     haptic(kind === 'work' ? [120, 60, 120] : 300);
     if (g !== 'muted') IT.Sound.phase(kind);
   }
-
+ 
   actions.start = function () {
     IT.Sound.unlock();                       // must happen inside the tap
     IT.Sound.setVolume(S.settings.volume);
@@ -1485,7 +1486,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     clearInterval(loopTimer);
     loopTimer = setInterval(runLoop, 100);
   };
-
+ 
   var RING_R = 140, RING_C = 2 * Math.PI * RING_R;
   function renderRun() {
     fullEl.innerHTML =
@@ -1522,7 +1523,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     fullEl.hidden = false;
     updateRun(Date.now());
   }
-
+ 
   /* Progress circles: one per item while there are 10 or fewer, else "x/N".
      done = finished, cur = the one in progress (or -1). */
   function dotsHtml(total, done, cur) {
@@ -1531,7 +1532,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     for (var n = 1; n <= total; n++) h += '<i class="' + (n <= done ? 'done' : n === cur ? 'cur' : '') + '"></i>';
     return h;
   }
-
+ 
   function updateRun(now) {
     var R = S.run;
     if (!R || R.saved) return;
@@ -1570,7 +1571,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     var el = fullEl.querySelector(sel);
     if (el && el.textContent !== txt) el.textContent = txt;
   }
-
+ 
   function handleEvents(events, now) {
     if (!events.length) return;
     var R = S.run, last = events[events.length - 1];
@@ -1579,7 +1580,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     R.lastSec = Math.ceil(R.engine.remainingMs(now) / 1000);
     cue(step.kind, step, R.workout);
   }
-
+ 
   function runLoop() {
     var R = S.run;
     if (!R || R.saved) return;
@@ -1596,7 +1597,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     }
     updateRun(now);
   }
-
+ 
   actions['run-toggle'] = function () {
     var R = S.run;
     if (!R) return;
@@ -1619,7 +1620,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
       if (wasRunning && S.run) { S.run.engine.resume(Date.now()); updateRun(Date.now()); }
     });
   };
-
+ 
   function finishRun(complete) {
     var R = S.run;
     if (!R || R.saved) return;
@@ -1666,7 +1667,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     render();
   }
   actions['close-run'] = closeRun;
-
+ 
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden' && S.run && !S.run.saved && S.settings.pauseOnLeave) {
       S.run.engine.pause(Date.now());
@@ -1686,7 +1687,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     IT.Sound.unlock();
     showSoundBanner(false);
   };
-
+ 
   /* ---------- boot ---------- */
   function onClick(ev) {
     if (S.run && !S.run.saved && !IT.Sound.needsTap()) showSoundBanner(false);
@@ -1705,7 +1706,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
       saveSettings();
     }
   }
-
+ 
   IT.boot = function (mount) {
     root = mount;
     root.innerHTML = '<div class="it-screen" id="it-main"></div><div id="it-full" hidden></div><div id="it-layer" hidden></div>';
@@ -1723,7 +1724,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     render();
   };
 })(window.IT = window.IT || {});
-
+ 
 /* Entry point. Mounts the app on <div id="itimer">, moving it to <body> so
    no Squarespace wrapper (transforms, overflow) can clip the full-screen app. */
 (function () {
@@ -1740,3 +1741,4 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
 </script>
 </body>
 </html>
+ 
