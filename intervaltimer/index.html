@@ -1115,11 +1115,18 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
   function isTouch() {
     return (window.matchMedia && matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window);
   }
-  /* Safety net: if a text box is somehow already focused with no keyboard,
-     release it as the finger lands so the tap focuses it properly. */
-  function onTouchStartInput(ev) {
+  /* When the keyboard closes, iOS can leave the page scrolled up, which
+     makes taps land in the wrong place. Put it back. */
+  function onFocusOut(ev) {
     var t = ev.target;
-    if (t && t.tagName === 'INPUT' && t.type !== 'range' && t === document.activeElement) t.blur();
+    if (!t || !/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+    setTimeout(function () {
+      var ae = document.activeElement;
+      if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
+      if (window.scrollY || document.documentElement.scrollTop || document.body.scrollTop) {
+        window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0;
+      }
+    }, 80);
   }
   function onDialogSubmit(ev) {
     ev.preventDefault();
@@ -1290,10 +1297,6 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     if (!layerEl.hidden) return;
     var ae = document.activeElement;
     if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
-    /* Pin the app to the screen height the phone reports (the window, not the
-       keyboard-shrunk visual area), so the fit below measures real space. */
-    var vh = Math.round(window.innerHeight || 0);
-    if (vh > 200) root.style.height = vh + 'px'; else root.style.removeProperty('height');
     if (S.view !== 'timer' || !mainEl.querySelector('.it-hero')) return;
     root.classList.remove('it-compact');
     root.style.removeProperty('--k');
@@ -1819,7 +1822,7 @@ html.itimer-lock, html.itimer-lock body { overflow: hidden !important; height: 1
     layerEl = root.querySelector('#it-layer');
     root.addEventListener('click', onClick);
     root.addEventListener('input', onInput);
-    root.addEventListener('touchstart', onTouchStartInput, { passive: true });
+    root.addEventListener('focusout', onFocusOut);
     root.addEventListener('submit', onDialogSubmit);
     root.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && !layerEl.hidden) actions['close-layer']();
