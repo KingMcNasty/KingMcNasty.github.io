@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kb test">
+<title>Keyboard test</title>
+<style>
+  body { margin: 0; font: 17px -apple-system, system-ui, sans-serif; background: #f4f6f8; color: #111; }
+  .wrap { padding: calc(env(safe-area-inset-top) + 16px) 16px 40px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  p { margin: 6px 0 14px; color: #555; font-size: 15px; }
+  .t { background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .t b { display: block; margin-bottom: 8px; }
+  input { width: 100%; box-sizing: border-box; font-size: 18px; padding: 10px 12px; border: 1px solid #ccc; border-radius: 10px; }
+  button { font-size: 16px; padding: 10px 14px; border-radius: 10px; border: 0; background: #0e94b8; color: #fff; margin: 4px 0 8px; }
+  .ok { color: #13a05a; font-weight: 700; }
+  #mode { font-weight: 700; }
+  #fixed { position: fixed; inset: 0; z-index: 2147483000; background: rgba(0,0,0,.45); display: none; align-items: flex-end; }
+  #fixed .sheet { background: #fff; width: 100%; border-radius: 20px 20px 0 0; padding: 18px 16px calc(env(safe-area-inset-bottom) + 18px); box-sizing: border-box; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Keyboard test</h1>
+  <p>Opened as: <span id="mode"></span></p>
+  <p>Tap each box and type a letter. A green tick appears when typing works. Then tell me which numbers got a tick.</p>
+
+  <div class="t"><b>1. Plain box <span id="r1"></span></b><input data-r="r1" placeholder="Type here"></div>
+
+  <div class="t"><b>2. Box in a pop-up, like the app's <span id="r2"></span></b>
+    <button id="openFixed">Open pop-up</button></div>
+
+  <div class="t"><b>3. Box after turning on sound, like the app <span id="r3"></span></b>
+    <button id="sound">Turn on sound</button> <span id="snd"></span>
+    <input data-r="r3" placeholder="Type here after turning on sound"></div>
+
+  <div class="t"><b>4. Box with page scrolling locked, like the app <span id="r4"></span></b>
+    <button id="lock">Lock page</button> <span id="lk"></span>
+    <input data-r="r4" placeholder="Type here after locking"></div>
+</div>
+
+<div id="fixed"><div class="sheet">
+  <b>Pop-up box <span id="r2b"></span></b>
+  <input data-r="r2" placeholder="Type here">
+  <button id="closeFixed">Close</button>
+</div></div>
+
+<script>
+  var standalone = navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  document.getElementById('mode').textContent = standalone ? 'home-screen app' : 'Safari (add this page to your home screen and open it from there)';
+  document.addEventListener('input', function (e) {
+    var r = e.target.getAttribute('data-r'); if (!r) return;
+    document.getElementById(r).innerHTML = '<span class="ok">&#10003; works</span>';
+    if (r === 'r2') document.getElementById('r2b').innerHTML = '<span class="ok">&#10003; works</span>';
+  });
+  document.getElementById('openFixed').onclick = function () { document.getElementById('fixed').style.display = 'flex'; };
+  document.getElementById('closeFixed').onclick = function () { document.getElementById('fixed').style.display = 'none'; };
+  document.getElementById('sound').onclick = function () {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) {}
+    var AC = window.AudioContext || window.webkitAudioContext;
+    try { var c = new AC(); var b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); c.resume(); } catch (e) {}
+    document.getElementById('snd').textContent = 'sound on';
+  };
+  document.getElementById('lock').onclick = function () {
+    document.documentElement.style.cssText = 'overflow:hidden;height:100%;overscroll-behavior:none';
+    document.body.style.cssText += ';overflow:hidden;height:100%';
+    document.getElementById('lk').textContent = 'locked';
+  };
+</script>
+</body>
+</html>
